@@ -1,0 +1,360 @@
+# Simulated AC site for QNX 8.0: three chargers, DepotReady, no ISO 15118, no SLAC.
+# Derived from config/qnx-sil-ac-basic.yaml. Same route plan and site dip as
+# tools/refsim/scenarios/qnx3.json. Not executed on Linux or on QNX.
+#
+# Module types (EVEREST_INCLUDE_MODULES):
+#   Auth;DummyTokenProvider;DummyTokenValidator;EvseManager;EnergyManager;EnergyNode;YetiSimulator;EvManager;DepotReady
+# 20 instances. DummyTokenProvider accepts one EVSE, so there is one provider per charger.
+# No API, EvseSecurity, or ErrorHistory. The guest has 3 GB RAM.
+#
+# Time scale: 1 s here is 1 wall-clock second. EvManager has no time-scale command.
+# 6000 W for 60 s is 100 Wh. From the first plug (00:01) to the last unplug (00:08)
+# is 7 minutes; the whole command script is 8 minutes after EvManager is ready.
+#
+# Clock. DepotReady reads the system clock. Set the guest to 2026-01-01T00:00:00Z
+# at the moment the three EvManager modules start these sleep commands. The sleeps
+# count loop ticks, not the wall clock: setting the clock after they have already
+# run makes every plug early relative to the dip, and an even split can then finish
+# the urgent van. These timestamps match the plugs when that ready instant is
+# 00:00:00. A uniform plug delay of up to 60 s (clock set early) still leaves
+# even_split at 2/3 and a 1-second replay of plan() at 3/3.
+#
+# Who misses. Connector 3 (E1) needs 200 Wh and leaves at 00:06:30. Even split
+# gives it 150 Wh (short 50 Wh). Connectors 1 and 2 need 300 Wh and leave at
+# 00:08:00. DepotReady finishes all three. The car asks for 16 A on 3 phases
+# (11040 W at 230 V). The charger fuse is 16 A. The binding limit is DepotReady's
+# cap: 6000 W is about 8.7 A. Basic IEC does not publish ev_info departure or
+# remaining energy; the route plan below is what the module uses. departure_time
+# on EvManager is the dwell in seconds, in case a session start does publish one.
+#
+# Site fuse is 40 A (27600 W at 230 V, 3 phases), above the 18000 W schedule, so
+# process_schedule_with_limits does not clamp it. 18000 W is about 26.1 A.
+# The 6000 W dip is the external schedule on the site node, from 00:03:00 to
+# 00:06:00. E1 stays 30 s past the dip so a late plug still has a full-power window.
+#
+# MQTT. Broker defaults are localhost port 1883 and the everest/ prefix.
+#   mosquitto_sub -h localhost -p 1883 -t 'everest/modules/depot_ready/impl/main/var/#'
+#   everest/modules/depot_ready/impl/main/var/setpoint_w
+#   everest/modules/depot_ready/impl/main/var/at_risk
+#   everest/modules/depot_ready/impl/main/var/all_feasible
+settings:
+  telemetry_enabled: false
+active_modules:
+  auth:
+    module: Auth
+    config_module:
+      connection_timeout: 10
+      prioritize_authorization_over_stopping_transaction: true
+      selection_algorithm: FindFirst
+      ignore_connector_faults: true
+    connections:
+      evse_manager:
+        - module_id: connector_1
+          implementation_id: evse
+        - module_id: connector_2
+          implementation_id: evse
+        - module_id: connector_3
+          implementation_id: evse
+      token_provider:
+        - module_id: token_provider_1
+          implementation_id: main
+        - module_id: token_provider_2
+          implementation_id: main
+        - module_id: token_provider_3
+          implementation_id: main
+      token_validator:
+        - module_id: token_validator
+          implementation_id: main
+  token_provider_1:
+    module: DummyTokenProvider
+    config_implementation:
+      main:
+        timeout: 10
+        token: DEADBEEF1
+        connector_id: 1
+    connections:
+      evse:
+        - module_id: connector_1
+          implementation_id: evse
+  token_provider_2:
+    module: DummyTokenProvider
+    config_implementation:
+      main:
+        timeout: 10
+        token: DEADBEEF2
+        connector_id: 2
+    connections:
+      evse:
+        - module_id: connector_2
+          implementation_id: evse
+  token_provider_3:
+    module: DummyTokenProvider
+    config_implementation:
+      main:
+        timeout: 10
+        token: DEADBEEF3
+        connector_id: 3
+    connections:
+      evse:
+        - module_id: connector_3
+          implementation_id: evse
+  token_validator:
+    module: DummyTokenValidator
+    config_implementation:
+      main:
+        sleep: 0.25
+        validation_reason: Token seems valid
+        validation_result: Accepted
+  energy_manager:
+    module: EnergyManager
+    config_module:
+      nominal_ac_voltage: 230
+      update_interval: 1
+      schedule_interval_duration: 15
+      schedule_total_duration: 1
+      slice_ampere: 0.1
+      slice_watt: 100
+      switch_3ph1ph_while_charging_mode: Never
+      debug: false
+    connections:
+      energy_trunk:
+        - module_id: grid_connection_point
+          implementation_id: energy_grid
+  grid_connection_point:
+    module: EnergyNode
+    config_module:
+      fuse_limit_A: 40
+      phase_count: 3
+      nominal_voltage_V: 230
+      enhance_external_schedule: true
+    connections:
+      energy_consumer:
+        - module_id: connector_1_sink
+          implementation_id: energy_grid
+        - module_id: connector_2_sink
+          implementation_id: energy_grid
+        - module_id: connector_3_sink
+          implementation_id: energy_grid
+  connector_1:
+    module: EvseManager
+    mapping:
+      module:
+        evse: 1
+    config_module:
+      connector_id: 1
+      evse_id: DE*PNX*E12345*1
+      charge_mode: AC
+      ac_hlc_enabled: false
+      ac_enforce_hlc: false
+      ac_nominal_voltage: 230
+      ev_receipt_required: false
+      has_ventilation: true
+      payment_enable_contract: false
+      payment_enable_eim: true
+      session_logging: true
+      session_logging_path: /tmp/everest-logs
+      session_logging_xml: false
+    connections:
+      bsp:
+        - module_id: connector_1_powerpath
+          implementation_id: board_support
+      powermeter_grid_side:
+        - module_id: connector_1_powerpath
+          implementation_id: powermeter
+      ac_rcd:
+        - module_id: connector_1_powerpath
+          implementation_id: rcd
+      connector_lock:
+        - module_id: connector_1_powerpath
+          implementation_id: connector_lock
+  connector_1_sink:
+    module: EnergyNode
+    mapping:
+      module:
+        evse: 1
+    config_module:
+      fuse_limit_A: 16
+      phase_count: 3
+      nominal_voltage_V: 230
+      enhance_external_schedule: true
+    connections:
+      energy_consumer:
+        - module_id: connector_1
+          implementation_id: energy_grid
+  connector_1_powerpath:
+    module: YetiSimulator
+    config_module:
+      connector_id: 1
+  ev_manager_1:
+    module: EvManager
+    config_module:
+      connector_id: 1
+      auto_enable: true
+      auto_exec: true
+      auto_exec_commands: sleep 60;iec_wait_pwr_ready;sleep 1;draw_power_regulated 16,3;sleep 419;unplug
+      departure_time: 420
+    connections:
+      ev_board_support:
+        - module_id: connector_1_powerpath
+          implementation_id: ev_board_support
+  connector_2:
+    module: EvseManager
+    mapping:
+      module:
+        evse: 2
+    config_module:
+      connector_id: 2
+      evse_id: DE*PNX*E12345*2
+      charge_mode: AC
+      ac_hlc_enabled: false
+      ac_enforce_hlc: false
+      ac_nominal_voltage: 230
+      ev_receipt_required: false
+      has_ventilation: true
+      payment_enable_contract: false
+      payment_enable_eim: true
+      session_logging: true
+      session_logging_path: /tmp/everest-logs
+      session_logging_xml: false
+    connections:
+      bsp:
+        - module_id: connector_2_powerpath
+          implementation_id: board_support
+      powermeter_grid_side:
+        - module_id: connector_2_powerpath
+          implementation_id: powermeter
+      ac_rcd:
+        - module_id: connector_2_powerpath
+          implementation_id: rcd
+      connector_lock:
+        - module_id: connector_2_powerpath
+          implementation_id: connector_lock
+  connector_2_sink:
+    module: EnergyNode
+    mapping:
+      module:
+        evse: 2
+    config_module:
+      fuse_limit_A: 16
+      phase_count: 3
+      nominal_voltage_V: 230
+      enhance_external_schedule: true
+    connections:
+      energy_consumer:
+        - module_id: connector_2
+          implementation_id: energy_grid
+  connector_2_powerpath:
+    module: YetiSimulator
+    config_module:
+      connector_id: 2
+  ev_manager_2:
+    module: EvManager
+    config_module:
+      connector_id: 2
+      auto_enable: true
+      auto_exec: true
+      auto_exec_commands: sleep 120;iec_wait_pwr_ready;sleep 1;draw_power_regulated 16,3;sleep 359;unplug
+      departure_time: 360
+    connections:
+      ev_board_support:
+        - module_id: connector_2_powerpath
+          implementation_id: ev_board_support
+  connector_3:
+    module: EvseManager
+    mapping:
+      module:
+        evse: 3
+    config_module:
+      connector_id: 3
+      evse_id: DE*PNX*E12345*3
+      charge_mode: AC
+      ac_hlc_enabled: false
+      ac_enforce_hlc: false
+      ac_nominal_voltage: 230
+      ev_receipt_required: false
+      has_ventilation: true
+      payment_enable_contract: false
+      payment_enable_eim: true
+      session_logging: true
+      session_logging_path: /tmp/everest-logs
+      session_logging_xml: false
+    connections:
+      bsp:
+        - module_id: connector_3_powerpath
+          implementation_id: board_support
+      powermeter_grid_side:
+        - module_id: connector_3_powerpath
+          implementation_id: powermeter
+      ac_rcd:
+        - module_id: connector_3_powerpath
+          implementation_id: rcd
+      connector_lock:
+        - module_id: connector_3_powerpath
+          implementation_id: connector_lock
+  connector_3_sink:
+    module: EnergyNode
+    mapping:
+      module:
+        evse: 3
+    config_module:
+      fuse_limit_A: 16
+      phase_count: 3
+      nominal_voltage_V: 230
+      enhance_external_schedule: true
+    connections:
+      energy_consumer:
+        - module_id: connector_3
+          implementation_id: energy_grid
+  connector_3_powerpath:
+    module: YetiSimulator
+    config_module:
+      connector_id: 3
+  ev_manager_3:
+    module: EvManager
+    config_module:
+      connector_id: 3
+      auto_enable: true
+      auto_exec: true
+      auto_exec_commands: sleep 180;iec_wait_pwr_ready;sleep 1;draw_power_regulated 16,3;sleep 209;unplug
+      departure_time: 210
+    connections:
+      ev_board_support:
+        - module_id: connector_3_powerpath
+          implementation_id: ev_board_support
+  depot_ready:
+    module: DepotReady
+    config_module:
+      update_interval: 1
+      nominal_ac_voltage: 230
+      phase_count: 3
+      default_dwell_s: 0
+      site_limit_schedule_json: |
+        [
+          {"from": "2026-01-01T00:00:00Z", "site_w": 18000},
+          {"from": "2026-01-01T00:03:00Z", "site_w": 6000},
+          {"from": "2026-01-01T00:06:00Z", "site_w": 18000}
+        ]
+      route_plan_json: |
+        [
+          {"connector_id": 1, "arrive": "2026-01-01T00:01:00Z", "depart": "2026-01-01T00:08:00Z", "need_wh": 300, "max_w": 6000, "pinned": false},
+          {"connector_id": 2, "arrive": "2026-01-01T00:02:00Z", "depart": "2026-01-01T00:08:00Z", "need_wh": 300, "max_w": 6000, "pinned": false},
+          {"connector_id": 3, "arrive": "2026-01-01T00:03:00Z", "depart": "2026-01-01T00:06:30Z", "need_wh": 200, "max_w": 6000, "pinned": false}
+        ]
+    connections:
+      evse:
+        - module_id: connector_1
+          implementation_id: evse
+        - module_id: connector_2
+          implementation_id: evse
+        - module_id: connector_3
+          implementation_id: evse
+      charger_limits:
+        - module_id: connector_1_sink
+          implementation_id: external_limits
+        - module_id: connector_2_sink
+          implementation_id: external_limits
+        - module_id: connector_3_sink
+          implementation_id: external_limits
+      site_limits:
+        - module_id: grid_connection_point
+          implementation_id: external_limits

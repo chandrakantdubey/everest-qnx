@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Pionix GmbH and Contributors to EVerest
-"""Scenario verification tests for S1-A, S1-B, S2-A, and S2-B."""
+"""Scenario verification tests for S1-A, S1-B, S2-A, S2-B, and QNX-3."""
 
 from __future__ import annotations
 
@@ -96,6 +96,31 @@ class SixVanScenarioTests(unittest.TestCase):
             res = run_policy(scen, "even_split_500w")
             verify_invariants(scen, res)
             self.assertEqual(res.ready_count, 4, msg=fname)
+
+
+class QnxThreeChargerTests(unittest.TestCase):
+    def test_even_split_misses_one_and_depot_ready_finishes_all(self) -> None:
+        scen = load_scenario(SCENARIOS_DIR / "qnx3.json")
+        results = run_all_policies(scen)
+        for name in ("even_split", "depot_ready", "fcfs", "edf", "oracle"):
+            verify_invariants(scen, results[name])
+
+        # 2000 W for the 3-minute dip is 100 Wh, plus 50 Wh in the 30 s after the
+        # site limit returns: 150 Wh delivered, 50 Wh short of 200 Wh.
+        e1 = results["even_split"].outcome_for("E1")
+        self.assertFalse(e1.ready)
+        self.assertEqual(e1.shortfall_wms, Fraction(wh_to_wms(50)))
+        self.assertEqual(results["even_split"].ready_count, 2)
+        self.assertTrue(results["even_split"].outcome_for("V1").ready)
+        self.assertTrue(results["even_split"].outcome_for("V2").ready)
+
+        self.assertEqual(results["depot_ready"].ready_count, 3)
+        self.assertEqual(results["oracle"].ready_count, 3)
+        self.assertEqual(results["edf"].ready_count, 3)
+        self.assertEqual(results["fcfs"].ready_count, 2)
+        self.assertEqual(
+            results["fcfs"].outcome_for("E1").shortfall_wms, Fraction(wh_to_wms(150))
+        )
 
 
 if __name__ == "__main__":
