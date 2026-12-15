@@ -1,0 +1,36 @@
+From ec66d041d89d9ed3f6218d3322986264b4c9830d Mon Sep 17 00:00:00 2001
+From: Chandrakant Dubey <919chandrakant@gmail.com>
+Date: Tue, 15 Dec 2026 16:10:05 +0530
+Subject: [PATCH 28/28] build(framework): link libeventfd and libsignalfd into
+ manager on QNX
+
+manager.cpp uses eventfd() and system_unix.cpp uses signalfd(). On QNX they are in separate libraries, not in libc.
+
+Signed-off-by: chandrakantdubey <919chandrakant@gmail.com>
+---
+ lib/everest/framework/src/CMakeLists.txt | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+diff --git a/lib/everest/framework/src/CMakeLists.txt b/lib/everest/framework/src/CMakeLists.txt
+index 6db5653..3e9848e 100644
+--- a/lib/everest/framework/src/CMakeLists.txt
++++ b/lib/everest/framework/src/CMakeLists.txt
+@@ -20,6 +20,15 @@ target_link_libraries(manager
+         management_api
+ )
+ 
++# QNX has eventfd and signalfd in separate libraries, not in libc
++if(CMAKE_SYSTEM_NAME STREQUAL "QNX")
++    target_link_libraries(manager
++        PRIVATE
++            eventfd
++            signalfd
++    )
++endif()
++
+ target_compile_options(manager PRIVATE ${COMPILER_WARNING_OPTIONS})
+ 
+ target_compile_features(manager PRIVATE cxx_std_17)
+-- 
+2.56.1
+

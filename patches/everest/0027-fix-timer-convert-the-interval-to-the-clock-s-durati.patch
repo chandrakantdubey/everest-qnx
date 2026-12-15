@@ -1,0 +1,29 @@
+From 7049b73beb313c67f0439ffef9a0726423d10a76 Mon Sep 17 00:00:00 2001
+From: Chandrakant Dubey <919chandrakant@gmail.com>
+Date: Tue, 15 Dec 2026 16:09:55 +0530
+Subject: [PATCH 27/28] fix(timer): convert the interval to the clock's
+ duration in timeout_internal
+
+basic_waitable_timer::expires_after() takes the clock's duration. The nanosecond intervals converted implicitly only where the clock counts nanoseconds (libstdc++), not with libc++, where system_clock counts microseconds. interval_internal() already casts the same way.
+
+Signed-off-by: chandrakantdubey <919chandrakant@gmail.com>
+---
+ lib/everest/timer/include/everest/timer.hpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/lib/everest/timer/include/everest/timer.hpp b/lib/everest/timer/include/everest/timer.hpp
+index f6266d0..88c49e6 100644
+--- a/lib/everest/timer/include/everest/timer.hpp
++++ b/lib/everest/timer/include/everest/timer.hpp
+@@ -217,7 +217,7 @@ private:
+ 
+             // use asio timer
+             const auto callback = this->timer_callback;
+-            this->timer->expires_after(interval);
++            this->timer->expires_after(std::chrono::duration_cast<typename TimerClock::duration>(interval));
+             this->timer->async_wait([this, callback](const boost::system::error_code& error) {
+                 if (error) {
+                     running = false;
+-- 
+2.56.1
+

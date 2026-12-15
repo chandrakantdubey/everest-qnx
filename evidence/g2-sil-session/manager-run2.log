@@ -1,0 +1,53 @@
+2026-12-15 11:28:52.340557 [INFO] 188084267        :: Manager state transition: Idle -> Initializing
+2026-12-15 11:28:52.372194 [INFO] 188084267        ::   ________      __                _   
+2026-12-15 11:28:52.372334 [INFO] 188084267        ::  |  ____\ \    / /               | |
+2026-12-15 11:28:52.372409 [INFO] 188084267        ::  | |__   \ \  / /__ _ __ ___  ___| |_
+2026-12-15 11:28:52.372483 [INFO] 188084267        ::  |  __|   \ \/ / _ \ '__/ _ \/ __| __|
+2026-12-15 11:28:52.372555 [INFO] 188084267        ::  | |____   \  /  __/ | |  __/\__ \ |_
+2026-12-15 11:28:52.372629 [INFO] 188084267        ::  |______|   \/ \___|_|  \___||___/\__|
+2026-12-15 11:28:52.372701 [INFO] 188084267        :: 
+2026-12-15 11:28:52.372771 [INFO] 188084267        :: everest-framework 0.26.0-dev 2026.10.1-28-g137f456
+2026-12-15 11:28:52.372843 [INFO] 188084267        :: everest-core 2026.10.1-dev 2026.10.1-28-g137f456
+2026-12-15 11:28:52.372898 [INFO] 188084267        :: 
+2026-12-15 11:28:52.372970 [INFO] 188084267        :: Using MQTT broker localhost:1883
+2026-12-15 11:28:52.373091 [WARN] 188084267       int Manager::run() :: The 'settings' block in the config is deprecated; move it into a settings file and pass it with --settings
+2026-12-15 11:28:52.374203 [INFO] 188084267        :: Migration files to apply:
+2026-12-15 11:28:52.374272 [INFO] 188084267        :: Migration file [up] version 1, path: /data/home/qnxuser/work/EVerest/build-g2/dist/share/everest/migrations/1_up-initial.sql
+2026-12-15 11:28:52.374331 [INFO] 188084267        :: Migration file [up] version 2, path: /data/home/qnxuser/work/EVerest/build-g2/dist/share/everest/migrations/2_up-forward-exceptions.sql
+2026-12-15 11:28:52.374405 [INFO] 188084267        :: Migration file [up] version 3, path: /data/home/qnxuser/work/EVerest/build-g2/dist/share/everest/migrations/3_up-access_config.sql
+2026-12-15 11:28:52.374472 [INFO] 188084267        :: Migration file [up] version 4, path: /data/home/qnxuser/work/EVerest/build-g2/dist/share/everest/migrations/4_up-multi_config.sql
+2026-12-15 11:28:52.386889 [INFO] 188084267        :: Database not initialized, seeding from YAML config file: "/data/var/tmp/kq/qnx-sil-ac-basic.yaml"
+2026-12-15 11:28:52.401415 [INFO] 188084267        :: Loading config file at: /data/var/tmp/kq/qnx-sil-ac-basic.yaml
+2026-12-15 11:28:52.458030 [INFO] 188084267        :: Module configs written to database successfully
+2026-12-15 11:28:52.468098 [INFO] 188084267        :: Loading module configs from pre-loaded database configuration
+2026-12-15 11:28:52.515141 [INFO] 188084267        :: Loading module configs from pre-loaded database configuration
+2026-12-15 11:28:52.550847 [INFO] 188084267        :: Loading module configs from pre-loaded database configuration
+2026-12-15 11:28:52.580836 [INFO] 188084267        :: Config loading completed in 38ms
+2026-12-15 11:28:52.581045 [INFO] 188084267        :: Manager state transition: Initializing -> StartingModules
+2026-12-15 11:28:52.581135 [INFO] 188084267        :: Starting 8 modules
+2026-12-15 11:28:52.585538 [WARN] 188084267       auto Everest::system::SubProcess::create(const std::string &)::(lambda)::operator()() const :: Module processes are not signalled when the manager dies unexpectedly on this platform
+2026-12-15 11:28:53.073813 [WARN] connector_1_pow int Everest::ModuleLoader::initialize() :: Child processes of this module will not inherit its Linux capabilities: Linux capabilities are not supported on this platform
+2026-12-15 11:28:53.075545 [WARN] connector_1     int Everest::ModuleLoader::initialize() :: Child processes of this module will not inherit its Linux capabilities: Linux capabilities are not supported on this platform
+2026-12-15 11:28:53.077216 [INFO] 188084267        :: Manager state transition: StartingModules -> ShutdownRequested
+2026-12-15 11:28:53.077447 [CRIT] 188084267       void Manager::handle_initiate_graceful_shutdown(const std::chrono::steady_clock::time_point &, bool, const std::optional<std::string> &, MQTTAbstraction &, const ManagerSettings &) :: Module auth exited unexpectedly, terminating remaining modules...
+2026-12-15 11:28:53.077654 [INFO] 188084267        :: Manager state transition: ShutdownRequested -> CrashShutdownInProgress
+2026-12-15 11:28:53.077959 [INFO] 188084267        :: Manager state transition: CrashShutdownInProgress -> ForceTerminating
+2026-12-15 11:28:53.078202 [INFO] 188084267        :: Terminating modules (graceful shutdown not enabled)...
+2026-12-15 11:28:53.078478 [INFO] 188084267        :: SIGTERM of child: connector_1 (pid: 188121133) succeeded.
+2026-12-15 11:28:53.078715 [INFO] 188084267        :: SIGTERM of child: connector_1_powerpath (pid: 188129327) succeeded.
+2026-12-15 11:28:53.078979 [INFO] 188084267        :: SIGTERM of child: energy_manager (pid: 188133424) succeeded.
+2026-12-15 11:28:53.079603 [INFO] 188084267        :: SIGTERM of child: ev_manager (pid: 188137521) succeeded.
+2026-12-15 11:28:53.080968 [INFO] 188084267        :: SIGTERM of child: grid_connection_point (pid: 188141618) succeeded.
+2026-12-15 11:28:53.081882 [INFO] 188084267        :: SIGTERM of child: token_provider (pid: 188149806) succeeded.
+2026-12-15 11:28:53.082667 [INFO] 188084267        :: SIGTERM of child: token_validator (pid: 188149812) succeeded.
+2026-12-15 11:28:53.083445 [INFO] 188084267        :: Module connector_1 (pid 188121133) shutdown [6ms] with status: signal=15
+2026-12-15 11:28:53.083688 [INFO] 188084267        :: Module connector_1_powerpath (pid 188129327) shutdown [6ms] with status: signal=15
+2026-12-15 11:28:53.083839 [INFO] 188084267        :: Module energy_manager (pid 188133424) shutdown [6ms] with status: signal=15
+2026-12-15 11:28:53.083967 [INFO] 188084267        :: Module token_provider (pid 188149806) shutdown [6ms] with status: signal=15
+2026-12-15 11:28:53.084156 [INFO] 188084267        :: Module ev_manager (pid 188137521) shutdown [6ms] with status: signal=15
+2026-12-15 11:28:53.084313 [INFO] 188084267        :: Module token_validator (pid 188149812) shutdown [7ms] with status: signal=15
+2026-12-15 11:28:53.084581 [INFO] 188084267        :: Module grid_connection_point (pid 188141618) shutdown [7ms] with status: signal=15
+2026-12-15 11:28:53.084660 [INFO] 188084267        :: Manager state transition: ForceTerminating -> ShutdownFinalizing
+2026-12-15 11:28:53.084768 [WARN] 188084267       std::optional<int> Manager::handle_finish_crash_recovery(RuntimeContext &) :: Crash recovery shutdown completed in 7 ms. Modules that did not shut down cleanly:  auth (signal=11) connector_1 (signal=15) connector_1_powerpath (signal=15) energy_manager (signal=15) token_provider (signal=15) ev_manager (signal=15) token_validator (signal=15) grid_connection_point (signal=15)
+2026-12-15 11:28:53.085524 [CRIT] 188084267       std::optional<int> Manager::handle_finish_crash_recovery(RuntimeContext &) :: Unexpected module exit; manager is exiting.
+2026-12-15 11:28:53.085586 [INFO] 188084267        :: Manager state transition: ShutdownFinalizing -> Exiting

@@ -1,0 +1,31 @@
+37a92e8 fix(io): let a handler be polled by another handler on QNX
+2f57115 fix(framework): declare signalfd() with C linkage on QNX
+137f456 build(framework): link libeventfd and libsignalfd into manager on QNX
+64d4fcd fix(timer): convert the interval to the clock's duration in timeout_internal
+c92f5a7 fix(EvseManager): report the CP state HomePlug AV debug frames as unsupported off Linux
+6a3e30d build(io): link libepoll, libeventfd and libtimerfd on QNX
+372ca6c fix(io): declare the timerfd functions with C linkage on QNX
+bd5f0f1 build(io): leave SocketCAN, netlink and TUN/TAP out of the QNX build
+83d180e fix(date): check the range of parsed time points in nanoseconds
+b292365 fix(tls): build sockaddr_in6 by field name
+1b544d3 fix(tls): join the IPv6 multicast group with IPV6_JOIN_GROUP
+ab582cb fix(tls): set SA_RESTART only where it exists
+d9f3e1c fix(framework): build serial.cpp where B230400 and CRTSCTS do not exist
+639d4e7 fix(framework): include <sstream> and <iomanip> in serial.cpp
+7d6c1e0 fix(framework): skip PR_SET_PDEATHSIG where it does not exist and warn once
+7291a52 fix(framework): create the exec handshake pipe without O_DIRECT where it does not exist
+142df21 fix(framework): report Linux capabilities as unsupported where they do not exist
+3c9809e fix(framework): do not include sys/prctl.h from runtime.hpp
+83026e7 test(io): cover the platform-dependent socket helpers
+4e43a65 fix(io): read the MAC address from getifaddrs() where SIOCGIFHWADDR does not exist
+61d975b fix(io): refuse TAP devices where /dev/net/tun does not exist
+3030442 fix(io): pass the netmask in ifr_addr
+ebb6b03 fix(io): report TCP_USER_TIMEOUT as unsupported where it does not exist
+f7a30b0 fix(io): refuse raw promiscuous sockets where AF_PACKET does not exist
+090bfcc fix(io): fall back where IP_UNICAST_IF does not exist
+ea9ae03 fix(io): fall back where SO_BINDTODEVICE does not exist
+7c9af3d fix(io): include Linux-only socket headers only on Linux
+976ccde fix(io): report failure instead of failing to build where EXTPROC is missing
+8d75d30 fix(io): include <sys/socket.h> for AF_INET in mdns.cpp
+52e997c fix(io): build fd_event_handler where epoll has no EPOLLRDHUP
+6ec45dd chore: Bump stable to 2026.10.1 (#3585)

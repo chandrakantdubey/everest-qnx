@@ -1,0 +1,68 @@
+From 4a0b8d126fc43d44856f45738688b2b07f852b3a Mon Sep 17 00:00:00 2001
+From: Chandrakant Dubey <919chandrakant@gmail.com>
+Date: Tue, 15 Dec 2026 16:09:49 +0530
+Subject: [PATCH 26/28] fix(EvseManager): report the CP state HomePlug AV debug
+ frames as unsupported off Linux
+
+The emitter needs AF_PACKET, sockaddr_ll and SIOCGIFHWADDR. On other platforms its constructor throws std::runtime_error, which EvseManager already catches and logs as a warning.
+
+Signed-off-by: chandrakantdubey <919chandrakant@gmail.com>
+---
+ modules/EVSE/EvseManager/CpStateFrameEmitter.cpp | 12 ++++++++++++
+ 1 file changed, 12 insertions(+)
+
+diff --git a/modules/EVSE/EvseManager/CpStateFrameEmitter.cpp b/modules/EVSE/EvseManager/CpStateFrameEmitter.cpp
+index 89c4eda..a54c9a9 100644
+--- a/modules/EVSE/EvseManager/CpStateFrameEmitter.cpp
++++ b/modules/EVSE/EvseManager/CpStateFrameEmitter.cpp
+@@ -9,7 +9,9 @@
+ #include <stdexcept>
+ 
+ #include <arpa/inet.h>
++#ifdef __linux__
+ #include <linux/if_packet.h>
++#endif
+ #include <net/if.h>
+ #include <sys/ioctl.h>
+ #include <sys/socket.h>
+@@ -100,6 +102,11 @@ std::vector<std::uint8_t> build_cp_state_frame(const MacAddress& source, RawCPSt
+ }
+ 
+ CpStateFrameEmitter::CpStateFrameEmitter(const std::string& device) : m_device(device) {
++#ifndef __linux__
++    // Raw Ethernet frames need AF_PACKET and SIOCGIFHWADDR, which only Linux has. The caller catches this and
++    // continues without the debug frames.
++    throw std::runtime_error("Sending raw Ethernet frames on '" + device + "' is not supported on this platform");
++#else
+     m_if_index = static_cast<int>(if_nametoindex(device.c_str()));
+     if (m_if_index == 0) {
+         throw std::runtime_error("Unknown network interface '" + device + "'");
+@@ -121,6 +128,7 @@ CpStateFrameEmitter::CpStateFrameEmitter(const std::string& device) : m_device(d
+         throw std::runtime_error("Could not read MAC address of '" + device + "': " + what);
+     }
+     std::memcpy(m_source_mac.data(), ifr.ifr_hwaddr.sa_data, m_source_mac.size());
++#endif
+ }
+ 
+ CpStateFrameEmitter::~CpStateFrameEmitter() {
+@@ -147,6 +155,9 @@ void CpStateFrameEmitter::send_if_changed() {
+         return;
+     }
+ 
++#ifndef __linux__
++    return; // the constructor does not succeed here, so no socket exists
++#else
+     struct sockaddr_ll address;
+     std::memset(&address, 0, sizeof(address));
+     address.sll_family = AF_PACKET;
+@@ -165,6 +176,7 @@ void CpStateFrameEmitter::send_if_changed() {
+         return;
+     }
+     m_last_frame = std::move(frame);
++#endif
+ }
+ 
+ } // namespace module
+-- 
+2.56.1
+
