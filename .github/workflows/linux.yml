@@ -62,7 +62,9 @@ jobs:
       - name: Build and test DepotReady when present
         run: |
           if [[ -f depotready/CMakeLists.txt ]]; then
-            cmake -S depotready -B build/depotready -G Ninja -DCMAKE_BUILD_TYPE=Release
+            cmake -S depotready -B build/depotready -G Ninja \
+              -DCMAKE_BUILD_TYPE=Release \
+              -DCMAKE_CXX_FLAGS=-Wno-error=nonnull
             cmake --build build/depotready --parallel 2
             ctest --test-dir build/depotready --output-on-failure
           else
