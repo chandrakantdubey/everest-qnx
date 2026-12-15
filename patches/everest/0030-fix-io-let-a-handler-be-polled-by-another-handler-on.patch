@@ -1,7 +1,7 @@
-From e73dcec6b508802b02c6d3ec75ce16d556d1123c Mon Sep 17 00:00:00 2001
+From 4d6ac46898b661c7a11bf5c67d60bc52e275eb28 Mon Sep 17 00:00:00 2001
 From: Chandrakant Dubey <919chandrakant@gmail.com>
 Date: Tue, 15 Dec 2026 16:58:19 +0530
-Subject: [PATCH 30/31] fix(io): let a handler be polled by another handler on
+Subject: [PATCH 30/32] fix(io): let a handler be polled by another handler on
  QNX
 
 fd_event_sync_interface and register_event_handler(fd_event_handler*) add a handler's epoll descriptor to another epoll set. QNX 8.0's epoll cannot be nested: the outer epoll_wait never reports the inner set as ready and ignores its timeout. The MQTT client in the framework is polled this way, so no module ever sent its MQTT CONNECT.
@@ -10,16 +10,18 @@ On QNX get_poll_fd() now returns an eventfd. A watcher thread, started on the fi
 
 The epoll_wait() buffer now has a fixed size and is never resized. get_poll_fd() starts the watcher on whichever thread asks first, possibly while another thread is in epoll_wait(); resizing the buffer then freed memory the kernel was writing to, which corrupted the heap (malloc aborted in unlink_first_small_chunk, often in a module's forked child). The watcher start is now done once and published atomically.
 
+On QNX the destructor removes every descriptor from the epoll set before the descriptors close: QNX epoll does not drop a closed descriptor from its sets, and a late notification for it faulted in epoll's own thread (_epoll_interest_fd_ionotify_handler) when the manager exited.
+
 The new test hangs on QNX without this change.
 
 Signed-off-by: chandrakantdubey <919chandrakant@gmail.com>
 ---
- lib/everest/io/src/event/fd_event_handler.cpp | 178 +++++++++++++++++-
+ lib/everest/io/src/event/fd_event_handler.cpp | 190 +++++++++++++++++-
  lib/everest/io/test/fd_event_handler_test.cpp |  24 +++
- 2 files changed, 197 insertions(+), 5 deletions(-)
+ 2 files changed, 209 insertions(+), 5 deletions(-)
 
 diff --git a/lib/everest/io/src/event/fd_event_handler.cpp b/lib/everest/io/src/event/fd_event_handler.cpp
-index ac366dd..f154f48 100644
+index ac366dd..505bc6f 100644
 --- a/lib/everest/io/src/event/fd_event_handler.cpp
 +++ b/lib/everest/io/src/event/fd_event_handler.cpp
 @@ -17,6 +17,17 @@
@@ -40,7 +42,7 @@ index ac366dd..f154f48 100644
  // Some epoll implementations, for example QNX 8.0's, do not define EPOLLRDHUP. With 0 the
  // read_hungup event is never requested or reported there; a peer that closes its write side
  // is then seen as EPOLLHUP or as a zero-length read, which callers already handle.
-@@ -92,12 +103,31 @@ bool operator&(std::set<poll_events> const& lhs, poll_events rhs) {
+@@ -92,12 +103,43 @@ bool operator&(std::set<poll_events> const& lhs, poll_events rhs) {
  
  class EventHandlerMap {
  public:
@@ -67,13 +69,25 @@ index ac366dd..f154f48 100644
 +            wake_watcher();
 +            m_watcher.join();
 +        }
++        // QNX's epoll is a library with its own threads, and closing a descriptor does not remove it from the
++        // epoll sets it is in, as it does on Linux. A notification for a descriptor closed while still in the
++        // set then reaches freed memory in epoll's thread (seen as a SIGSEGV in
++        // _epoll_interest_fd_ionotify_handler when the manager exits). Remove everything before closing.
++        if (m_epoll_fd.is_fd()) {
++            for (auto const& entry : m_event_map) {
++                epoll_ctl(m_epoll_fd, EPOLL_CTL_DEL, entry.first, nullptr);
++            }
++            if (m_watch_started.load(std::memory_order_acquire)) {
++                epoll_ctl(m_epoll_fd, EPOLL_CTL_DEL, static_cast<int>(m_wake_fd), nullptr);
++            }
++        }
 +    }
 +#endif
 +
      bool add(int fd, fd_event_handler::event_handler_type handler, fd_event_handler::event_list const& events) {
          epoll_event event;
          event.events = sum_events(events);
-@@ -105,15 +135,15 @@ public:
+@@ -105,15 +147,15 @@ public:
          auto result = epoll_ctl(m_epoll_fd, EPOLL_CTL_ADD, fd, &event) == 0;
          if (result) {
              m_event_map[fd] = {std::move(handler), event};
@@ -92,7 +106,7 @@ index ac366dd..f154f48 100644
          auto handler_removed = m_event_map.count(fd) != 0;
          if (handler_removed) {
              m_event_map.erase(fd);
-@@ -176,6 +206,57 @@ public:
+@@ -176,6 +218,57 @@ public:
          return static_cast<int>(m_epoll_fd);
      }
  
@@ -150,7 +164,7 @@ index ac366dd..f154f48 100644
  private:
      using event_state = std::tuple<fd_event_handler::event_handler_type, epoll_event>;
      bool modify(int fd, fd_event_handler::event_list const& events,
-@@ -186,6 +267,7 @@ private:
+@@ -186,6 +279,7 @@ private:
              auto backup = event.events;
              event.events = event_action(backup, events);
              result = epoll_ctl(m_epoll_fd, EPOLL_CTL_MOD, fd, &event) == 0;
@@ -158,7 +172,7 @@ index ac366dd..f154f48 100644
              if (not result) {
                  event.events = backup;
              }
-@@ -193,9 +275,89 @@ private:
+@@ -193,9 +287,89 @@ private:
          return result;
      }
  
@@ -248,7 +262,7 @@ index ac366dd..f154f48 100644
  };
  
  // Runs before any member, so every outstanding record is inert before the epoll descriptor closes.
-@@ -386,6 +548,10 @@ bool fd_event_handler::poll_impl(int timeout_ms) {
+@@ -386,6 +560,10 @@ bool fd_event_handler::poll_impl(int timeout_ms) {
      if (status > 0) {
          for (int i = 0; i < status; ++i) {
              auto const item = pollfds[i];
@@ -259,7 +273,7 @@ index ac366dd..f154f48 100644
              // A handler may unregister any descriptor, including one later in this batch.
              // Such an entry has no handler left to call and must not be dispatched.
              if (not m_handlers->exists(item.data.fd)) {
-@@ -394,13 +560,15 @@ bool fd_event_handler::poll_impl(int timeout_ms) {
+@@ -394,13 +572,15 @@ bool fd_event_handler::poll_impl(int timeout_ms) {
              auto const handler = m_handlers->get(item.data.fd);
              handler(bitmask_to_poll_events(item.events));
          }

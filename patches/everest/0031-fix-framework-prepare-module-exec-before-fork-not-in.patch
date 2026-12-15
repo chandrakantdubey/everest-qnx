@@ -1,7 +1,7 @@
-From 595b771f923632d474c7a643a30733ed3079345e Mon Sep 17 00:00:00 2001
+From b76dc2be4211d24893734006a8a61a5005e070eb Mon Sep 17 00:00:00 2001
 From: chandrakantdubey <919chandrakant@gmail.com>
 Date: Tue, 15 Dec 2026 18:00:21 +0530
-Subject: [PATCH 31/31] fix(framework): prepare module exec before fork, not in
+Subject: [PATCH 31/32] fix(framework): prepare module exec before fork, not in
  the child
 
 The manager is multithreaded, so between fork() and exec() its child may only call async-signal-safe functions. The child built the module's argv (std::vector<std::string>, fmt::format), changed its environment with setenv(), checked for a Python venv with std::filesystem and finally called execvp(). If another thread held the allocator's lock when the manager forked, the child deadlocked or aborted before exec().

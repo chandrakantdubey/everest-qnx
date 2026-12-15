@@ -29,10 +29,7 @@ history at that time.
 ## Known problems
 
 - **Start-up crash, about 2 in 7 starts (fixed by patch 0031).** One module died shortly after start and the manager shut everything down. Core files (the dumper writes them to `~/cores` for uid >= 1000) showed the manager image with one thread: the forked child, aborting in `malloc` before `exec()`. See patch 0031 in `docs/PORTING.md`. These logs were taken before it.
-- **manager segfaults at exit** after `EVerest manager is exiting` on SIGINT (`Memory fault` on the
-  console, `manager.core`). The modules are ended with SIGTERM (`signal=15`) instead of shutting down by
-  themselves.
-
+- **manager segfault at exit on SIGINT (fixed in 0030).** It was in QNX epoll's own thread while descriptors still in an epoll set were closed. See `after-fixes/README.md`.
 ## Commands (on the guest)
 
 Build. `build-g2/configure.sh` passes `-DEVEREST_PACKAGES="base;iso15118;ocpp;core;runtime"`, the 8 modules
