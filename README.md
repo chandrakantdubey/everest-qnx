@@ -31,14 +31,21 @@ cmake -S depotready -B build/dr -G Ninja && cmake --build build/dr && ctest --te
 
 ## Works today
 
-| What | On Linux | On QNX 8.0 |
+All of this was run on QNX 8.0.0 (x86_64, QEMU/KVM), EVerest 2026.10.1 with the 34 patches in `patches/everest/`. Evidence, with the exact commands and output, is in `evidence/`.
+
+| What | On QNX 8.0 | Evidence |
 |---|---|---|
-| DepotReady planner library (`depotready/`) | 14/14 tests pass | **14/14 tests pass, built natively** |
-| EVerest's code generator `ev-cli` (needs Rust `rpds-py`) | yes | **yes** (`scripts/qnx-python-deps.sh`, using QNX's `target-lexicon` fork) |
-| EVerest `base;core` CMake configure | yes | **yes**, completes |
-| EVerest io library (`lib/everest/io`) | yes | **builds and links**: `socket.cpp` ported (23 errors → 0); CAN, netlink and TUN left out on QNX |
-| EVerest `everest_io` + `framework` libraries | yes | **build and link** (patches 0013–0025); a program linked against `libframework.so` with no undefined symbols loads and runs |
-| Simulated charging session (`config/qnx-sil-ac-basic.yaml`) | — | next |
+| EVerest io library, framework, manager and 8 modules | **build natively** | `docs/PORTING.md` |
+| A simulated IEC 61851 AC charging session (`config/qnx-sil-ac-basic.yaml`, 8 modules) | **runs**: Session Started, Charging, Transaction Finished (0.088 kWh), Session Finished; clean exit | `evidence/g2-sil-session/after-fixes/` |
+| Module start-up | crash found and fixed (patch 0031): 61/70 clean starts before, 45/45 after | `evidence/g2-sil-session/after-fixes/` |
+| Modules stop when the manager dies, QNX-native (patch 0034, pulses) | after `kill -9` of the manager: 0 modules left within ~50 ms in 10/10 runs (without it, 2 of 2 keep running) | `evidence/qnx-parent-death/` |
+| EVerest's io unit tests | 213 run, 180 pass, 1 skipped; the failures are catalogued by cause | `evidence/io-tests-qnx/` |
+| DepotReady planner library (`depotready/`) | 14/14 tests pass, built natively | `depotready/` |
+| DepotReady EVerest module (patch 0033) | links; mapping tests 8/8 | `evidence/depotready-module-qnx/` |
+| DepotReady live, 3 chargers, site limit 18 → 6 kW (`config/qnx-sil-depotready.yaml`) | urgent van 200/200 Wh, van 1 301/300 Wh, van 2 236/250 Wh (**open:** two module behaviours, described in the evidence) | `evidence/depotready-qnx3-live/` |
+| EVerest's code generator `ev-cli` (Rust `rpds-py`) | runs | `scripts/qnx-python-deps.sh` |
+
+On Linux (GitHub Actions, Ubuntu 24.04, every pull request): the full patch series applies, the patched io library builds with warnings on, and the refsim, verifier, console-data and DepotReady tests pass.
 
 ## Where is QNX
 
@@ -46,9 +53,12 @@ cmake -S depotready -B build/dr -G Ninja && cmake --build build/dr && ctest --te
 |---|---|
 | Running the QNX 8.0 target under QEMU/KVM with user-mode networking | `scripts/run-qsti.sh` |
 | QNX 8.0 epoll, eventfd, timerfd and signalfd (package `qnx-fd-notify`): what compiles, what doesn't | `tools/probe-linux-apis.sh`, `docs/porting-inventory.md` |
-| Patches making EVerest's io library and framework build and link on QNX: `EPOLLRDHUP`, BSD socket options, `SO_BINDTODEVICE` fallback, MAC address through `getifaddrs`/`AF_LINK`, linking `libepoll`/`libeventfd`/`libtimerfd`, C linkage for `timerfd.h` | `patches/everest/0001`–`0025`, `docs/PORTING.md` |
+| Patches for QNX: BSD socket options, `EPOLLRDHUP`, `SO_BINDTODEVICE` fallback, MAC address through `getifaddrs`/`AF_LINK`, `libepoll`/`libeventfd`/`libtimerfd`/`libsignalfd`, C linkage for `timerfd.h` and `signalfd.h` | `patches/everest/`, `docs/PORTING.md` |
+| QNX 8.0 epoll cannot be nested: a watcher thread signals an eventfd instead (patch 0030) | `docs/PORTING.md` |
+| QNX's C library does not reset its allocator after `fork()`: the manager prepares each module's exec before forking (patch 0031) | `docs/PORTING.md` |
+| `PR_SET_PDEATHSIG` replaced with QNX message passing: `_NTO_CHF_COID_DISCONNECT` and `_PULSE_CODE_COIDDEATH` (patch 0034) | `docs/PORTING.md`, `evidence/qnx-parent-death/` |
 | Building EVerest's Python tooling on QNX (Rust, maturin, `target-lexicon` fork) | `scripts/qnx-python-deps.sh`, `docs/qnx-python-deps.md` |
-| An 8-module simulated charging site with no ISO 15118, sized for QNX | `config/qnx-sil-ac-basic.yaml` |
+| Simulated charging sites sized for QNX (no ISO 15118) | `config/qnx-sil-ac-basic.yaml`, `config/qnx-sil-depotready.yaml` |
 | Tutorial: port a Linux epoll event loop to QNX 8.0 | `codelab/port-epoll-event-loop-to-qnx.md` |
 
 ## How this repository works
