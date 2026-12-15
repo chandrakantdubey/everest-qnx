@@ -403,9 +403,35 @@ TEST(Scenarios, SixVanTable) {
     const SimResult s2_tight = simulate(Policy::Plan, s2, depot_limits(11000));
     ASSERT_EQ(s2_tight.short_wh.size(), 1u);
     ASSERT_TRUE(s2_tight.short_wh.count("E2"));
-    EXPECT_LE(s2_tight.short_wh.at("E2"), 10400);
-    EXPECT_GE(s2_tight.short_wh.at("E2"), 9000);
-    std::cout << "S2 X=11 plan E2 short " << s2_tight.short_wh.at("E2") << " Wh\n";
+    // Residual after packing the feasible set early. Not the refsim figure.
+    EXPECT_EQ(s2_tight.short_wh.at("E2"), 10400);
+}
+
+// S2-B at 05:20, after 35 minutes at full rate. The feasible set is V2, V3,
+// V4 and E1. They take the 44 kW slot first (11000 + 11000 + 7400 + 11000),
+// and E2 is left the residual 3600 W. Over the 10 minutes before the dip that
+// is 600 Wh, and the dip itself is filled by the feasible set, so at_risk
+// stays 10400 Wh. tools/refsim reports 9083 Wh because its joint schedule
+// defers vehicles that can wait and gives E2 that early power instead.
+TEST(Scenarios, S2BShortfallIsResidualAfterEarlyPacking) {
+    depotready::Input input;
+    input.now_ms = at(5, 20);
+    input.limits = depot_limits(11000);
+    input.vehicles = scenario_s2();
+    input.vehicles[0].delivered_wh = 11000;
+    input.vehicles[1].delivered_wh = 6416;
+    input.vehicles[2].delivered_wh = 6416;
+    input.vehicles[3].delivered_wh = 4316;
+
+    const depotready::Output output = depotready::plan(input);
+    EXPECT_EQ(output.setpoint_w.at("E1"), 11000);
+    EXPECT_EQ(output.setpoint_w.at("V2"), 11000);
+    EXPECT_EQ(output.setpoint_w.at("V3"), 11000);
+    EXPECT_EQ(output.setpoint_w.at("V4"), 7400);
+    EXPECT_EQ(output.setpoint_w.at("E2"), 3600);
+    ASSERT_EQ(output.at_risk.size(), 1u);
+    EXPECT_EQ(output.at_risk[0].id, "E2");
+    EXPECT_EQ(output.at_risk[0].shortfall_wh, 10400);
 }
 
 TEST(Properties, SeededRandomInvariants) {

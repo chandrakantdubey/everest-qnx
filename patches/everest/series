@@ -33,3 +33,4 @@
 0030-fix-io-let-a-handler-be-polled-by-another-handler-on.patch
 0031-fix-framework-prepare-module-exec-before-fork-not-in.patch
 0032-build-io-exclude-Linux-only-tests-on-QNX.patch
+0033-feat-energy-add-the-DepotReady-departure-aware-sched.patch
