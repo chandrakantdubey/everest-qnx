@@ -1,0 +1,41 @@
+From 3a4fbddb2fab24ebe2463aea6cf2465f9687e641 Mon Sep 17 00:00:00 2001
+From: Chandrakant Dubey <919chandrakant@gmail.com>
+Date: Tue, 15 Dec 2026 14:33:30 +0530
+Subject: [PATCH 04/12] fix(io): include Linux-only socket headers only on
+ Linux
+
+asm-generic/socket.h, linux/if_packet.h and linux/if_tun.h do not exist on QNX. The code that needs them is guarded in the following commits.
+
+Signed-off-by: chandrakantdubey <919chandrakant@gmail.com>
+---
+ lib/everest/io/src/socket/socket.cpp | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/lib/everest/io/src/socket/socket.cpp b/lib/everest/io/src/socket/socket.cpp
+index b66ff69..28759f5 100644
+--- a/lib/everest/io/src/socket/socket.cpp
++++ b/lib/everest/io/src/socket/socket.cpp
+@@ -3,7 +3,9 @@
+ 
+ #include <algorithm>
+ #include <arpa/inet.h>
++#ifdef __linux__
+ #include <asm-generic/socket.h>
++#endif
+ #include <cerrno>
+ #include <chrono>
+ #include <cstring>
+@@ -12,8 +14,10 @@
+ #include <functional>
+ #include <ifaddrs.h>
+ #include <iostream>
++#ifdef __linux__
+ #include <linux/if_packet.h>
+ #include <linux/if_tun.h>
++#endif
+ #include <net/if.h>
+ #include <netdb.h>
+ #include <netinet/in.h>
+-- 
+2.56.1
+

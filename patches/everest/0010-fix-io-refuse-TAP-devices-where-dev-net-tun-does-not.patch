@@ -1,0 +1,40 @@
+From 5e98497a75b683756d8abbc3bfacb9ba2804108d Mon Sep 17 00:00:00 2001
+From: Chandrakant Dubey <919chandrakant@gmail.com>
+Date: Tue, 15 Dec 2026 14:35:35 +0530
+Subject: [PATCH 10/12] fix(io): refuse TAP devices where /dev/net/tun does not
+ exist
+
+IFF_TAP and TUNSETIFF are Linux only. On other platforms create_tap_device() throws std::runtime_error.
+
+Signed-off-by: chandrakantdubey <919chandrakant@gmail.com>
+---
+ lib/everest/io/src/socket/socket.cpp | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/lib/everest/io/src/socket/socket.cpp b/lib/everest/io/src/socket/socket.cpp
+index 60e8ba3..9adb847 100644
+--- a/lib/everest/io/src/socket/socket.cpp
++++ b/lib/everest/io/src/socket/socket.cpp
+@@ -834,6 +834,11 @@ void set_mtu(int sock_fd, std::string const& dev_name, int mtu) {
+ }
+ 
+ event::unique_fd create_tap_device(std::string const& desired_device_name) {
++#ifndef __linux__
++    // /dev/net/tun, IFF_TAP and TUNSETIFF are Linux only.
++    throw std::runtime_error("create_tap_device: TAP devices are not supported on this platform: " +
++                             desired_device_name);
++#else
+     event::unique_fd tap_fd(::open("/dev/net/tun", O_RDWR));
+     if (!tap_fd.is_fd()) {
+         throw std::runtime_error(std::string("Unable to open /dev/net/tun: ") + strerror(errno));
+@@ -858,6 +863,7 @@ event::unique_fd create_tap_device(std::string const& desired_device_name) {
+     }
+ 
+     return tap_fd;
++#endif
+ }
+ 
+ event::unique_fd open_control_socket() {
+-- 
+2.56.1
+

@@ -1,0 +1,66 @@
+From e25dd8b5b0e9429aee07eb7404cc0a6e6bf84770 Mon Sep 17 00:00:00 2001
+From: Chandrakant Dubey <919chandrakant@gmail.com>
+Date: Tue, 15 Dec 2026 14:33:43 +0530
+Subject: [PATCH 05/12] fix(io): fall back where SO_BINDTODEVICE does not exist
+
+QNX 8.0 has no SO_BINDTODEVICE. apply_so_bindtodevice() reports it as not applied, which makes callers use their existing source-address bind fallback. The mDNS sockets skip the option; their multicast group join and multicast interface already select the interface.
+
+Signed-off-by: chandrakantdubey <919chandrakant@gmail.com>
+---
+ lib/everest/io/src/socket/socket.cpp | 12 ++++++++++++
+ 1 file changed, 12 insertions(+)
+
+diff --git a/lib/everest/io/src/socket/socket.cpp b/lib/everest/io/src/socket/socket.cpp
+index 28759f5..9e3ca43 100644
+--- a/lib/everest/io/src/socket/socket.cpp
++++ b/lib/everest/io/src/socket/socket.cpp
+@@ -118,7 +118,14 @@ namespace {
+ 
+ // Returns true when SO_BINDTODEVICE succeeded. Returns false on EPERM/EACCES
+ // (caller decides on a fallback). Throws on any other failure.
++// QNX 8.0 has no SO_BINDTODEVICE (checked in sys/socket.h), so there it always
++// returns false and callers take the same fallback as for EPERM.
+ bool apply_so_bindtodevice(int fd, std::string const& device) {
++#ifndef SO_BINDTODEVICE
++    (void)fd;
++    (void)device;
++    return false;
++#else
+     if (setsockopt(fd, SOL_SOCKET, SO_BINDTODEVICE, device.c_str(), device.length()) == 0) {
+         return true;
+     }
+@@ -126,6 +133,7 @@ bool apply_so_bindtodevice(int fd, std::string const& device) {
+         return false;
+     }
+     throw_errno("Failed to bind socket to device " + device);
++#endif
+ }
+ 
+ // True when the string is an IPv6 link-local (fe80::/10) literal without %scope suffix.
+@@ -1135,9 +1143,11 @@ event::unique_fd open_udp_multicast_socket(std::string const& multicast_group, s
+ event::unique_fd open_mdns_socket(std::string const& interface_name) {
+     auto ip = get_interface_address(interface_name);
+     auto sock = open_udp_multicast_socket(mdns::mdns_multicast_ipv4, mdns::mdns_port, ip, "0.0.0.0", true, true);
++#ifdef SO_BINDTODEVICE
+     if (setsockopt(sock, SOL_SOCKET, SO_BINDTODEVICE, interface_name.c_str(), interface_name.length()) < 0) {
+         throw std::runtime_error("Failed to bind socket to device " + interface_name + " -> " + strerror(errno));
+     }
++#endif // QNX has no SO_BINDTODEVICE: the group membership and multicast interface set above select the interface
+     return sock;
+ }
+ 
+@@ -1185,9 +1195,11 @@ event::unique_fd open_mdns_socket6(std::string const& interface_name) {
+     if (setsockopt(sock, IPPROTO_IPV6, IPV6_MULTICAST_HOPS, &hops, sizeof(hops)) < 0) {
+         throw std::runtime_error(build_errno_string("setsockopt(IPV6_MULTICAST_HOPS) failed"));
+     }
++#ifdef SO_BINDTODEVICE
+     if (setsockopt(sock, SOL_SOCKET, SO_BINDTODEVICE, interface_name.c_str(), interface_name.length()) < 0) {
+         throw std::runtime_error("Failed to bind socket to device " + interface_name + " -> " + strerror(errno));
+     }
++#endif // QNX has no SO_BINDTODEVICE: the group membership and multicast interface set above select the interface
+     return sock;
+ }
+ 
+-- 
+2.56.1
+

@@ -4,3 +4,12 @@
 0001-fix-io-build-fd_event_handler-where-epoll-has-no-EPO.patch
 0002-fix-io-include-sys-socket.h-for-AF_INET-in-mdns.cpp.patch
 0003-fix-io-report-failure-instead-of-failing-to-build-wh.patch
+0004-fix-io-include-Linux-only-socket-headers-only-on-Lin.patch
+0005-fix-io-fall-back-where-SO_BINDTODEVICE-does-not-exis.patch
+0006-fix-io-fall-back-where-IP_UNICAST_IF-does-not-exist.patch
+0007-fix-io-refuse-raw-promiscuous-sockets-where-AF_PACKE.patch
+0008-fix-io-report-TCP_USER_TIMEOUT-as-unsupported-where-.patch
+0009-fix-io-pass-the-netmask-in-ifr_addr.patch
+0010-fix-io-refuse-TAP-devices-where-dev-net-tun-does-not.patch
+0011-fix-io-read-the-MAC-address-from-getifaddrs-where-SI.patch
+0012-test-io-cover-the-platform-dependent-socket-helpers.patch
