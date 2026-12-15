@@ -1,0 +1,59 @@
+2026-12-15 11:30:34.234558 [INFO] 191381546        :: Manager state transition: Idle -> Initializing
+2026-12-15 11:30:34.281063 [INFO] 191381546        ::   ________      __                _   
+2026-12-15 11:30:34.281353 [INFO] 191381546        ::  |  ____\ \    / /               | |
+2026-12-15 11:30:34.281458 [INFO] 191381546        ::  | |__   \ \  / /__ _ __ ___  ___| |_
+2026-12-15 11:30:34.281596 [INFO] 191381546        ::  |  __|   \ \/ / _ \ '__/ _ \/ __| __|
+2026-12-15 11:30:34.281697 [INFO] 191381546        ::  | |____   \  /  __/ | |  __/\__ \ |_
+2026-12-15 11:30:34.281735 [INFO] 191381546        ::  |______|   \/ \___|_|  \___||___/\__|
+2026-12-15 11:30:34.281770 [INFO] 191381546        :: 
+2026-12-15 11:30:34.281802 [INFO] 191381546        :: everest-framework 0.26.0-dev 2026.10.1-28-g137f456
+2026-12-15 11:30:34.281837 [INFO] 191381546        :: everest-core 2026.10.1-dev 2026.10.1-28-g137f456
+2026-12-15 11:30:34.281862 [INFO] 191381546        :: 
+2026-12-15 11:30:34.281894 [INFO] 191381546        :: Using MQTT broker localhost:1883
+2026-12-15 11:30:34.281940 [WARN] 191381546       int Manager::run() :: The 'settings' block in the config is deprecated; move it into a settings file and pass it with --settings
+2026-12-15 11:30:34.284711 [INFO] 191381546        :: Migration files to apply:
+2026-12-15 11:30:34.285199 [INFO] 191381546        :: Migration file [up] version 1, path: /data/home/qnxuser/work/EVerest/build-g2/dist/share/everest/migrations/1_up-initial.sql
+2026-12-15 11:30:34.285583 [INFO] 191381546        :: Migration file [up] version 2, path: /data/home/qnxuser/work/EVerest/build-g2/dist/share/everest/migrations/2_up-forward-exceptions.sql
+2026-12-15 11:30:34.285717 [INFO] 191381546        :: Migration file [up] version 3, path: /data/home/qnxuser/work/EVerest/build-g2/dist/share/everest/migrations/3_up-access_config.sql
+2026-12-15 11:30:34.285829 [INFO] 191381546        :: Migration file [up] version 4, path: /data/home/qnxuser/work/EVerest/build-g2/dist/share/everest/migrations/4_up-multi_config.sql
+2026-12-15 11:30:34.309055 [INFO] 191381546        :: Database not initialized, seeding from YAML config file: "/data/var/tmp/kq/qnx-sil-ac-basic.yaml"
+2026-12-15 11:30:34.327972 [INFO] 191381546        :: Loading config file at: /data/var/tmp/kq/qnx-sil-ac-basic.yaml
+2026-12-15 11:30:34.407533 [INFO] 191381546        :: Module configs written to database successfully
+2026-12-15 11:30:34.419623 [INFO] 191381546        :: Loading module configs from pre-loaded database configuration
+2026-12-15 11:30:34.481741 [INFO] 191381546        :: Loading module configs from pre-loaded database configuration
+2026-12-15 11:30:34.529577 [INFO] 191381546        :: Loading module configs from pre-loaded database configuration
+2026-12-15 11:30:34.578276 [INFO] 191381546        :: Config loading completed in 56ms
+2026-12-15 11:30:34.578851 [INFO] 191381546        :: Manager state transition: Initializing -> StartingModules
+2026-12-15 11:30:34.579286 [INFO] 191381546        :: Starting 8 modules
+2026-12-15 11:30:34.585536 [WARN] 191381546       auto Everest::system::SubProcess::create(const std::string &)::(lambda)::operator()() const :: Module processes are not signalled when the manager dies unexpectedly on this platform
+2026-12-15 11:30:34.742135 [WARN] auth            int Everest::ModuleLoader::initialize() :: Child processes of this module will not inherit its Linux capabilities: Linux capabilities are not supported on this platform
+2026-12-15 11:30:34.771429 [WARN] connector_1     int Everest::ModuleLoader::initialize() :: Child processes of this module will not inherit its Linux capabilities: Linux capabilities are not supported on this platform
+2026-12-15 11:30:34.781026 [WARN] connector_1_pow int Everest::ModuleLoader::initialize() :: Child processes of this module will not inherit its Linux capabilities: Linux capabilities are not supported on this platform
+2026-12-15 11:30:34.865767 [WARN] energy_manager  int Everest::ModuleLoader::initialize() :: Child processes of this module will not inherit its Linux capabilities: Linux capabilities are not supported on this platform
+2026-12-15 11:30:34.904647 [WARN] ev_manager      int Everest::ModuleLoader::initialize() :: Child processes of this module will not inherit its Linux capabilities: Linux capabilities are not supported on this platform
+2026-12-15 11:30:34.942719 [WARN] grid_connection int Everest::ModuleLoader::initialize() :: Child processes of this module will not inherit its Linux capabilities: Linux capabilities are not supported on this platform
+2026-12-15 11:30:34.962077 [WARN] token_provider  int Everest::ModuleLoader::initialize() :: Child processes of this module will not inherit its Linux capabilities: Linux capabilities are not supported on this platform
+2026-12-15 11:30:34.965390 [WARN] token_validator int Everest::ModuleLoader::initialize() :: Child processes of this module will not inherit its Linux capabilities: Linux capabilities are not supported on this platform
+2026-12-15 11:30:35.484585 [INFO] 191381546        :: Manager state transition: StartingModules -> ShutdownRequested
+2026-12-15 11:30:35.484835 [CRIT] 191381546       void Manager::handle_initiate_graceful_shutdown(const std::chrono::steady_clock::time_point &, bool, const std::optional<std::string> &, MQTTAbstraction &, const ManagerSettings &) :: Module token_validator exited unexpectedly, terminating remaining modules...
+2026-12-15 11:30:35.484994 [INFO] 191381546        :: Manager state transition: ShutdownRequested -> CrashShutdownInProgress
+2026-12-15 11:30:35.539213 [INFO] 191381546        :: Manager state transition: CrashShutdownInProgress -> ForceTerminating
+2026-12-15 11:30:35.539338 [INFO] 191381546        :: Terminating modules (graceful shutdown not enabled)...
+2026-12-15 11:30:35.539744 [INFO] 191381546        :: SIGTERM of child: auth (pid: 191504422) succeeded.
+2026-12-15 11:30:35.540299 [INFO] 191381546        :: SIGTERM of child: connector_1 (pid: 191504427) succeeded.
+2026-12-15 11:30:35.541858 [INFO] 191381546        :: SIGTERM of child: connector_1_powerpath (pid: 191508524) succeeded.
+2026-12-15 11:30:35.543118 [INFO] 191381546        :: SIGTERM of child: energy_manager (pid: 191512621) succeeded.
+2026-12-15 11:30:35.544692 [INFO] 191381546        :: SIGTERM of child: ev_manager (pid: 191516718) succeeded.
+2026-12-15 11:30:35.553402 [INFO] 191381546        :: SIGTERM of child: grid_connection_point (pid: 191520815) succeeded.
+2026-12-15 11:30:35.559520 [INFO] 191381546        :: SIGTERM of child: token_provider (pid: 191524912) succeeded.
+2026-12-15 11:30:35.570335 [INFO] 191381546        :: Module auth (pid 191504422) shutdown [85ms] with status: signal=15
+2026-12-15 11:30:35.575894 [INFO] 191381546        :: Module connector_1 (pid 191504427) shutdown [91ms] with status: signal=15
+2026-12-15 11:30:35.580923 [INFO] 191381546        :: Module ev_manager (pid 191516718) shutdown [96ms] with status: signal=15
+2026-12-15 11:30:35.581519 [INFO] 191381546        :: Module grid_connection_point (pid 191520815) shutdown [96ms] with status: signal=15
+2026-12-15 11:30:35.599086 [INFO] 191381546        :: Module connector_1_powerpath (pid 191508524) shutdown [114ms] with status: signal=15
+2026-12-15 11:30:35.600497 [INFO] 191381546        :: Module energy_manager (pid 191512621) shutdown [115ms] with status: signal=15
+2026-12-15 11:30:35.603761 [INFO] 191381546        :: Module token_provider (pid 191524912) shutdown [119ms] with status: signal=15
+2026-12-15 11:30:35.604245 [INFO] 191381546        :: Manager state transition: ForceTerminating -> ShutdownFinalizing
+2026-12-15 11:30:35.604688 [WARN] 191381546       std::optional<int> Manager::handle_finish_crash_recovery(RuntimeContext &) :: Crash recovery shutdown completed in 120 ms. Modules that did not shut down cleanly:  token_validator (signal=9) auth (signal=15) connector_1 (signal=15) ev_manager (signal=15) grid_connection_point (signal=15) connector_1_powerpath (signal=15) energy_manager (signal=15) token_provider (signal=15)
+2026-12-15 11:30:35.607243 [CRIT] 191381546       std::optional<int> Manager::handle_finish_crash_recovery(RuntimeContext &) :: Unexpected module exit; manager is exiting.
+2026-12-15 11:30:35.607408 [INFO] 191381546        :: Manager state transition: ShutdownFinalizing -> Exiting

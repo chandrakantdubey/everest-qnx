@@ -1,0 +1,35 @@
+From 220eae9019017d1b8c11f76ae32ef22a21243622 Mon Sep 17 00:00:00 2001
+From: Chandrakant Dubey <919chandrakant@gmail.com>
+Date: Tue, 15 Dec 2026 16:16:11 +0530
+Subject: [PATCH] fix(framework): declare signalfd() with C linkage on QNX
+
+QNX's sys/signalfd.h has no extern "C" guard, so signalfd() was referenced under its mangled name and manager did not link.
+
+Signed-off-by: chandrakantdubey <919chandrakant@gmail.com>
+---
+ lib/everest/framework/src/system_unix.cpp | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/lib/everest/framework/src/system_unix.cpp b/lib/everest/framework/src/system_unix.cpp
+index 0b79cc3..3d1d26e 100644
+--- a/lib/everest/framework/src/system_unix.cpp
++++ b/lib/everest/framework/src/system_unix.cpp
+@@ -17,7 +17,15 @@
+ #include <poll.h>
+ #include <pwd.h>
+ #include <signal.h>
++#ifdef __QNX__
++// QNX's sys/signalfd.h has no extern "C" guard, so without this signalfd() is looked up under its C++
++// mangled name and the link fails
++extern "C" {
+ #include <sys/signalfd.h>
++}
++#else
++#include <sys/signalfd.h>
++#endif
+ #include <unistd.h>
+ 
+ #ifdef __linux__
+-- 
+2.56.1
+

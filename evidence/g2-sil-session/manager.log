@@ -1,0 +1,142 @@
+2026-12-15 11:20:51.468571 [INFO] 170201131        :: Manager state transition: Idle -> Initializing
+2026-12-15 11:20:51.660707 [INFO] 170201131        ::   ________      __                _   
+2026-12-15 11:20:51.660898 [INFO] 170201131        ::  |  ____\ \    / /               | |
+2026-12-15 11:20:51.661094 [INFO] 170201131        ::  | |__   \ \  / /__ _ __ ___  ___| |_
+2026-12-15 11:20:51.661290 [INFO] 170201131        ::  |  __|   \ \/ / _ \ '__/ _ \/ __| __|
+2026-12-15 11:20:51.661457 [INFO] 170201131        ::  | |____   \  /  __/ | |  __/\__ \ |_
+2026-12-15 11:20:51.661623 [INFO] 170201131        ::  |______|   \/ \___|_|  \___||___/\__|
+2026-12-15 11:20:51.661687 [INFO] 170201131        :: 
+2026-12-15 11:20:51.661743 [INFO] 170201131        :: everest-framework 0.26.0-dev 2026.10.1-28-g137f456
+2026-12-15 11:20:51.661800 [INFO] 170201131        :: everest-core 2026.10.1-dev 2026.10.1-28-g137f456
+2026-12-15 11:20:51.661843 [INFO] 170201131        :: 
+2026-12-15 11:20:51.661895 [INFO] 170201131        :: Using MQTT broker localhost:1883
+2026-12-15 11:20:51.662059 [WARN] 170201131       int Manager::run() :: The 'settings' block in the config is deprecated; move it into a settings file and pass it with --settings
+2026-12-15 11:20:51.677530 [INFO] 170201131        :: Migration files to apply:
+2026-12-15 11:20:51.678231 [INFO] 170201131        :: Migration file [up] version 1, path: /data/home/qnxuser/work/EVerest/build-g2/dist/share/everest/migrations/1_up-initial.sql
+2026-12-15 11:20:51.679662 [INFO] 170201131        :: Migration file [up] version 2, path: /data/home/qnxuser/work/EVerest/build-g2/dist/share/everest/migrations/2_up-forward-exceptions.sql
+2026-12-15 11:20:51.680340 [INFO] 170201131        :: Migration file [up] version 3, path: /data/home/qnxuser/work/EVerest/build-g2/dist/share/everest/migrations/3_up-access_config.sql
+2026-12-15 11:20:51.680567 [INFO] 170201131        :: Migration file [up] version 4, path: /data/home/qnxuser/work/EVerest/build-g2/dist/share/everest/migrations/4_up-multi_config.sql
+2026-12-15 11:20:51.731645 [INFO] 170201131        :: Database not initialized, seeding from YAML config file: "/data/var/tmp/kq/qnx-sil-ac-basic.yaml"
+2026-12-15 11:20:51.812614 [INFO] 170201131        :: Loading config file at: /data/var/tmp/kq/qnx-sil-ac-basic.yaml
+2026-12-15 11:20:51.999024 [INFO] 170201131        :: Module configs written to database successfully
+2026-12-15 11:20:52.026139 [INFO] 170201131        :: Loading module configs from pre-loaded database configuration
+2026-12-15 11:20:52.171962 [INFO] 170201131        :: Loading module configs from pre-loaded database configuration
+2026-12-15 11:20:52.291687 [INFO] 170201131        :: Loading module configs from pre-loaded database configuration
+2026-12-15 11:20:52.389729 [INFO] 170201131        :: Config loading completed in 122ms
+2026-12-15 11:20:52.390839 [INFO] 170201131        :: Manager state transition: Initializing -> StartingModules
+2026-12-15 11:20:52.391132 [INFO] 170201131        :: Starting 8 modules
+2026-12-15 11:20:52.403404 [WARN] 170201131       auto Everest::system::SubProcess::create(const std::string &)::(lambda)::operator()() const :: Module processes are not signalled when the manager dies unexpectedly on this platform
+2026-12-15 11:20:52.618885 [WARN] auth            int Everest::ModuleLoader::initialize() :: Child processes of this module will not inherit its Linux capabilities: Linux capabilities are not supported on this platform
+2026-12-15 11:20:52.746712 [WARN] connector_1     int Everest::ModuleLoader::initialize() :: Child processes of this module will not inherit its Linux capabilities: Linux capabilities are not supported on this platform
+2026-12-15 11:20:52.833867 [WARN] connector_1_pow int Everest::ModuleLoader::initialize() :: Child processes of this module will not inherit its Linux capabilities: Linux capabilities are not supported on this platform
+2026-12-15 11:20:52.957815 [WARN] energy_manager  int Everest::ModuleLoader::initialize() :: Child processes of this module will not inherit its Linux capabilities: Linux capabilities are not supported on this platform
+2026-12-15 11:20:52.986303 [WARN] ev_manager      int Everest::ModuleLoader::initialize() :: Child processes of this module will not inherit its Linux capabilities: Linux capabilities are not supported on this platform
+2026-12-15 11:20:53.061949 [WARN] grid_connection int Everest::ModuleLoader::initialize() :: Child processes of this module will not inherit its Linux capabilities: Linux capabilities are not supported on this platform
+2026-12-15 11:20:53.074700 [WARN] token_provider  int Everest::ModuleLoader::initialize() :: Child processes of this module will not inherit its Linux capabilities: Linux capabilities are not supported on this platform
+2026-12-15 11:20:53.081805 [WARN] token_validator int Everest::ModuleLoader::initialize() :: Child processes of this module will not inherit its Linux capabilities: Linux capabilities are not supported on this platform
+2026-12-15 11:20:54.491809 [INFO] auth:Auth        :: Module auth initialized [1634ms]
+2026-12-15 11:20:54.795883 [INFO] connector_1:Evs  :: Module connector_1 initialized [1661ms]
+2026-12-15 11:20:54.812159 [INFO] connector_1_pow  :: Module connector_1_powerpath initialized [1571ms]
+2026-12-15 11:20:55.030896 [INFO] energy_manager:  :: Module energy_manager initialized [1615ms]
+2026-12-15 11:20:55.039895 [INFO] ev_manager:EvMa  :: Module ev_manager initialized [1609ms]
+2026-12-15 11:20:55.073923 [INFO] grid_connection  :: Module grid_connection_point initialized [1624ms]
+2026-12-15 11:20:55.075639 [INFO] token_provider:  :: Module token_provider initialized [1622ms]
+2026-12-15 11:20:55.104496 [INFO] token_validator  :: Module token_validator initialized [1641ms]
+2026-12-15 11:20:55.155789 [INFO] 170201131        :: Clearing retained topics published by manager during startup
+2026-12-15 11:20:55.159398 [INFO] 170201131        :: 🚙🚙🚙 All modules are initialized. EVerest up and running [2768ms] 🚙🚙🚙
+2026-12-15 11:20:55.159795 [INFO] 170201131        :: Manager state transition: StartingModules -> Running
+2026-12-15 11:20:55.286129 [INFO] connector_1:Evs  :: Cleaning up any other transaction on start up
+2026-12-15 11:20:55.392373 [WARN] auth:Auth       void module::ReservationHandler::load_reservations() :: Can not load reservations because no storage was configured.
+2026-12-15 11:20:55.494528 [INFO] connector_1:Evs  :: 🌀🌀🌀 Ready to start charging 🌀🌀🌀
+2026-12-15 11:20:55.541409 [INFO] ev_manager:EvMa  :: Simulation waiting on: sleep
+2026-12-15 11:20:55.541605 [INFO] ev_manager:EvMa  :: <<< UNPLUGGED: resetting the vehicle - CP state A (resistor released), power off, SLAC unmatched, charging stopped
+2026-12-15 11:20:55.681701 [INFO] ev_manager:EvMa  :: Vehicle reset complete - ready for the next plug-in
+2026-12-15 11:20:55.682574 [INFO] ev_manager:EvMa  :: CP measured at the vehicle inlet: Disconnected -> A
+2026-12-15 11:20:56.687177 [INFO] ev_manager:EvMa  :: Simulation waiting on: iec_wait_pwr_ready
+2026-12-15 11:20:56.783037 [INFO] ev_manager:EvMa  :: CP measured at the vehicle inlet: A -> B
+2026-12-15 11:20:57.001345 [INFO] connector_1_pow  :: Lock connector
+2026-12-15 11:20:57.107635 [INFO] connector_1:Evs  :: SYS  Session logging started.
+2026-12-15 11:20:57.111218 [INFO] connector_1:Evs  :: EVSE IEC Session Started: EVConnected
+2026-12-15 11:20:57.120518 [INFO] auth:Auth        :: Plug In event for evse#1, starting auth
+2026-12-15 11:20:57.121929 [INFO] token_provider:  :: Publishing new dummy token: {
+    "authorization_type": "RFID",
+    "id_token": {
+        "type": "ISO14443",
+        "value": "[redacted] hash: 253B75972F3FBFF6"
+    },
+    "parent_id_token": {
+        "type": "ISO14443",
+        "value": "[redacted] hash: 253B75972F3FBFF6"
+    }
+}
+2026-12-15 11:20:57.130780 [INFO] auth:Auth        :: Received new token: {
+    "authorization_type": "RFID",
+    "id_token": {
+        "type": "ISO14443",
+        "value": "[redacted] hash: 253B75972F3FBFF6"
+    },
+    "parent_id_token": {
+        "type": "ISO14443",
+        "value": "[redacted] hash: 253B75972F3FBFF6"
+    }
+}
+2026-12-15 11:20:57.181306 [INFO] token_validator  :: Got validation request for token: [redacted] hash: 253B75972F3FBFF6
+2026-12-15 11:20:57.432224 [INFO] token_validator  :: Returning validation status: Accepted
+2026-12-15 11:20:57.442950 [INFO] auth:Auth        :: Providing authorization to evse#1
+2026-12-15 11:20:57.493806 [INFO] auth:Auth        :: Result for token: [redacted] hash: 253B75972F3FBFF6: USED_TO_START_TRANSACTION
+2026-12-15 11:20:57.516392 [INFO] connector_1:Evs  :: EVSE IEC EIM Authorization received
+2026-12-15 11:20:57.567627 [INFO] connector_1:Evs  :: EVSE IEC Transaction Started (0 kWh)
+2026-12-15 11:20:57.569109 [INFO] connector_1:Evs  :: EVSE IEC AC mode, HLC disabled. We are in X1 so we can go directly to nominal PWM.
+2026-12-15 11:20:57.569703 [INFO] connector_1:Evs  :: EVSE IEC Charger state: Wait for Auth->PrepareCharging
+2026-12-15 11:20:57.570703 [INFO] connector_1:Evs  :: EVSE IEC Set PWM On (53.3%) took 0 ms
+2026-12-15 11:20:57.787422 [INFO] ev_manager:EvMa  :: Simulation waiting on: sleep
+2026-12-15 11:20:58.891179 [INFO] ev_manager:EvMa  :: Simulation waiting on: sleep
+2026-12-15 11:20:58.991883 [INFO] ev_manager:EvMa  :: CP measured at the vehicle inlet: B -> C
+2026-12-15 11:20:59.236739 [INFO] connector_1:Evs  ::                                     CAR IEC Event CarRequestedPower
+2026-12-15 11:20:59.237791 [INFO] connector_1:Evs  :: EVSE IEC Charger state: PrepareCharging->Charging
+2026-12-15 11:20:59.239602 [INFO] connector_1:Evs  :: IEC allow_power_on requested: true (reason FullPowerCharging)
+2026-12-15 11:20:59.240226 [INFO] connector_1:Evs  :: IEC allow_power_on forwarded to BSP: true
+2026-12-15 11:20:59.477434 [INFO] connector_1:Evs  :: EVSE IEC Event PowerOn
+2026-12-15 11:21:29.189394 [INFO] ev_manager:EvMa  :: <<< UNPLUGGED: resetting the vehicle - CP state A (resistor released), power off, SLAC unmatched, charging stopped
+2026-12-15 11:21:29.321903 [INFO] ev_manager:EvMa  :: Vehicle reset complete - ready for the next plug-in
+2026-12-15 11:21:29.322216 [INFO] ev_manager:EvMa  :: CP measured at the vehicle inlet: C -> A
+2026-12-15 11:21:29.322563 [INFO] ev_manager:EvMa  :: Finished simulation. The vehicle keeps its state until a stop or unplug.
+2026-12-15 11:21:29.588765 [INFO] connector_1:Evs  :: IEC allow_power_on forwarded to BSP: false
+2026-12-15 11:21:29.679836 [INFO] connector_1:Evs  ::                                     CAR IEC Event CarUnplugged
+2026-12-15 11:21:29.682871 [INFO] connector_1:Evs  :: EVSE IEC Stop in Charging: [EV unplugged]
+2026-12-15 11:21:29.683438 [INFO] connector_1:Evs  :: EVSE IEC Charger state: Charging->StoppingCharging
+2026-12-15 11:21:29.683931 [INFO] connector_1:Evs  :: EVSE IEC Set PWM Off
+2026-12-15 11:21:29.690848 [INFO] connector_1_pow  :: Unlock connector
+2026-12-15 11:21:29.831305 [INFO] connector_1:Evs  :: EVSE IEC Event PowerOff
+2026-12-15 11:21:29.833456 [INFO] connector_1:Evs  :: EVSE IEC Charger state: StoppingCharging->Finished
+2026-12-15 11:21:29.936240 [INFO] connector_1:Evs  :: EVSE IEC Transaction Finished: EVDisconnected (0.088 kWh)
+2026-12-15 11:21:29.941383 [INFO] connector_1:Evs  :: EVSE IEC Session Finished
+2026-12-15 11:21:29.942621 [INFO] connector_1:Evs  :: SYS  Session logging stopped.
+2026-12-15 11:21:30.047320 [INFO] connector_1:Evs  :: All errors cleared
+2026-12-15 11:21:30.048161 [INFO] connector_1:Evs  :: All errors cleared
+2026-12-15 11:23:40.129896 [INFO] 170201131        :: SIGINT/SIGTERM received
+2026-12-15 11:23:40.131605 [INFO] 170201131        :: Manager state transition: Running -> ShutdownRequested
+2026-12-15 11:23:40.132058 [INFO] 170201131        :: Shutting down modules...
+2026-12-15 11:23:40.132153 [INFO] 170201131        :: Manager state transition: ShutdownRequested -> ForceTerminating
+2026-12-15 11:23:40.132206 [INFO] 170201131        :: Terminating modules (graceful shutdown not enabled)...
+2026-12-15 11:23:40.132765 [INFO] 170201131        :: SIGTERM of child: auth (pid: 170205228) succeeded.
+2026-12-15 11:23:40.132897 [INFO] 170201131        :: SIGTERM of child: connector_1 (pid: 170205230) succeeded.
+2026-12-15 11:23:40.133105 [INFO] 170201131        :: SIGTERM of child: connector_1_powerpath (pid: 170213421) succeeded.
+2026-12-15 11:23:40.133383 [INFO] 170201131        :: SIGTERM of child: energy_manager (pid: 170213424) succeeded.
+2026-12-15 11:23:40.133944 [INFO] 170201131        :: SIGTERM of child: ev_manager (pid: 170217521) succeeded.
+2026-12-15 11:23:40.137317 [INFO] 170201131        :: SIGTERM of child: grid_connection_point (pid: 170221618) succeeded.
+2026-12-15 11:23:40.138237 [INFO] 170201131        :: SIGTERM of child: token_provider (pid: 170225715) succeeded.
+2026-12-15 11:23:40.138607 [INFO] 170201131        :: SIGTERM of child: token_validator (pid: 170229812) succeeded.
+2026-12-15 11:23:40.145222 [INFO] 170201131        :: Module auth (pid 170205228) shutdown [13ms] with status: signal=15
+2026-12-15 11:23:40.145477 [INFO] 170201131        :: Module connector_1_powerpath (pid 170213421) shutdown [13ms] with status: signal=15
+2026-12-15 11:23:40.145985 [INFO] 170201131        :: Module energy_manager (pid 170213424) shutdown [14ms] with status: signal=15
+2026-12-15 11:23:40.146880 [INFO] 170201131        :: Module token_provider (pid 170225715) shutdown [15ms] with status: signal=15
+2026-12-15 11:23:40.148435 [INFO] 170201131        :: Module connector_1 (pid 170205230) shutdown [16ms] with status: signal=15
+2026-12-15 11:23:40.148565 [INFO] 170201131        :: Module grid_connection_point (pid 170221618) shutdown [16ms] with status: signal=15
+2026-12-15 11:23:40.148658 [INFO] 170201131        :: Module ev_manager (pid 170217521) shutdown [17ms] with status: signal=15
+2026-12-15 11:23:40.148767 [INFO] 170201131        :: Module token_validator (pid 170229812) shutdown [17ms] with status: signal=15
+2026-12-15 11:23:40.148845 [INFO] 170201131        :: Manager state transition: ForceTerminating -> ShutdownFinalizing
+2026-12-15 11:23:40.148993 [WARN] 170201131       std::optional<int> Manager::handle_finish_normal_shutdown(RuntimeContext &) :: Modules that did not shut down cleanly: auth (signal=15) connector_1_powerpath (signal=15) energy_manager (signal=15) token_provider (signal=15) connector_1 (signal=15) grid_connection_point (signal=15) ev_manager (signal=15) token_validator (signal=15)
+2026-12-15 11:23:40.149133 [INFO] 170201131        :: 👋👋👋 EVerest manager is exiting [17ms] 👋👋👋
+2026-12-15 11:23:40.149191 [INFO] 170201131        :: Manager state transition: ShutdownFinalizing -> Exiting
+Memory fault (core dumped) 

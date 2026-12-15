@@ -1,0 +1,53 @@
+1797332705: mosquitto version 2.0.22 starting
+1797332705: Config loaded from /data/home/qnxuser/work/mosq.conf.
+1797332705: Opening ipv4 listen socket on port 1883.
+1797332705: Opening ipv6 listen socket on port 1883.
+1797332705: mosquitto version 2.0.22 running
+1797332713: New connection from ::1:63217 on port 1883.
+1797332714: New connection from ::1:22297 on port 1883.
+1797332714: New connection from ::1:38054 on port 1883.
+1797332714: New connection from ::1:11164 on port 1883.
+1797332715: New connection from ::1:53162 on port 1883.
+1797332715: New connection from ::1:39034 on port 1883.
+1797332715: New connection from ::1:19796 on port 1883.
+1797332715: New connection from ::1:40235 on port 1883.
+1797332715: New connection from ::1:55119 on port 1883.
+1797332725: Client <unknown> closed its connection.
+1797332726: Client <unknown> closed its connection.
+1797332726: Client <unknown> closed its connection.
+1797332727: Client <unknown> closed its connection.
+1797332727: Client <unknown> closed its connection.
+1797332728: Client <unknown> closed its connection.
+1797332728: Client <unknown> closed its connection.
+1797332729: Client <unknown> closed its connection.
+1797332804: Client <unknown> has exceeded timeout, disconnecting.
+1797332825: New connection from 127.0.0.1:39722 on port 1883.
+1797332825: New client connected from 127.0.0.1:39722 as auto-CD66B52E-FBF2-ADD3-7A7E-B7C11D230DE5 (p2, c1, k60).
+1797332825: No will message specified.
+1797332825: Sending CONNACK to auto-CD66B52E-FBF2-ADD3-7A7E-B7C11D230DE5 (0, 0)
+1797332825: Received PUBLISH from auto-CD66B52E-FBF2-ADD3-7A7E-B7C11D230DE5 (d0, q0, r0, m0, 't', ... (1 bytes))
+1797332825: Received DISCONNECT from auto-CD66B52E-FBF2-ADD3-7A7E-B7C11D230DE5
+1797332825: Client auto-CD66B52E-FBF2-ADD3-7A7E-B7C11D230DE5 disconnected.
+1797332831: New connection from ::1:40993 on port 1883.
+1797332831: New client connected from ::1:40993 as auto-14A91646-5BB4-54E5-D015-97387FE5E09A (p2, c1, k60).
+1797332831: No will message specified.
+1797332831: Sending CONNACK to auto-14A91646-5BB4-54E5-D015-97387FE5E09A (0, 0)
+1797332831: Received PUBLISH from auto-14A91646-5BB4-54E5-D015-97387FE5E09A (d0, q0, r0, m0, 't', ... (1 bytes))
+1797332831: Received DISCONNECT from auto-14A91646-5BB4-54E5-D015-97387FE5E09A
+1797332831: Client auto-14A91646-5BB4-54E5-D015-97387FE5E09A disconnected.
+1797332831: New connection from ::1:47505 on port 1883.
+1797332831: New client connected from ::1:47505 as auto-1023C63E-EECB-937E-B850-95F7C80C07BD (p2, c1, k60).
+1797332831: No will message specified.
+... (trimmed; full log 45454 lines, log_type all)
+1797332825: New client connected from 127.0.0.1:39722 as auto-CD66B52E-FBF2-ADD3-7A7E-B7C11D230DE5 (p2, c1, k60).
+1797332831: New client connected from ::1:40993 as auto-14A91646-5BB4-54E5-D015-97387FE5E09A (p2, c1, k60).
+1797332831: New client connected from ::1:47505 as auto-1023C63E-EECB-937E-B850-95F7C80C07BD (p2, c1, k60).
+1797333609: New client connected from ::1:36779 as qnx-probe (p5, c1, k30).
+1797333652: New client connected from ::1:46072 as auto-C81EDB19-002E-7C0F-3917-D68CC69AC210 (p5, c1, k20).
+1797333652: New client connected from ::1:65422 as auto-87A74F5D-6E24-B9F6-04E5-1BDCE6F76594 (p5, c1, k20).
+1797333653: New client connected from ::1:30642 as auto-0979DFF1-ED39-258A-1E03-B8AC31CD143B (p5, c1, k20).
+1797333653: New client connected from ::1:18705 as auto-B7A5CBBD-F54C-30BA-92E1-B808424FDEE2 (p5, c1, k20).
+1797333653: New client connected from ::1:56597 as auto-7760FE38-84E3-3943-4950-049EC6650E49 (p5, c1, k20).
+1797333653: New client connected from ::1:12581 as auto-D622FDCA-FF55-DF46-83CA-48E42E785426 (p5, c1, k20).
+1797333653: New client connected from ::1:32772 as auto-572EC79B-EEA0-8B69-896A-EF9321FE7AFA (p5, c1, k20).
+1797333653: New client connected from ::1:16151 as auto-C3E835AA-4564-090C-5015-486516D64C64 (p5, c1, k20).
