@@ -65,13 +65,13 @@ Update this section in the same PR that changes the scripts.
 
 ## Branches and commits
 
-- **Branches:** `<area>/<short-name>`, for example `port/io-event-backend` or `depotready/strategy`. Cloud agents may use their tool's default branch prefix.
+- **Branches:** `<area>/<short-name>`, for example `port/io-event-backend` or `depotready/strategy`. Agent tools may use their own default branch prefix.
 - **Commit messages:** conventional style, for example `feat(io): ...` or `fix(framework): ...`.
 - **Pull requests:** open a PR to `main`. Don't push to `main` directly. Don't force-push a branch someone else is using.
 
-## Cloud agent instructions (Codex cloud, Cursor cloud agents)
+## Machines without the QNX SDP
 
-- Cloud machines have no QNX SDP and must never get one. Do Linux-side work only:
+- Agents on a machine without a QNX SDP do Linux-side work only. Never install the SDP on a machine its license doesn't cover. Linux-side work means:
   - build and test EVerest with our patches on Ubuntu 24.04;
   - the DepotReady strategy and its tests;
   - simulators, verifiers, the dispatcher view, CI and docs.
@@ -84,4 +84,4 @@ Update this section in the same PR that changes the scripts.
   ```
 - Set `CPM_SOURCE_CACHE=$HOME/.cache/CPM` so EVerest's dependencies download once.
 - A full EVerest build needs a lot of disk and time, so build only the targets your task needs.
-- In the PR, list what still needs verification on QNX.
+- In the PR, list what still needs verification on QNX. A machine with the SDP runs it.
