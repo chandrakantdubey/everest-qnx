@@ -79,7 +79,13 @@ departure, then the greater id.
 The served vehicles are then scheduled as early as possible: one minimum-cost
 flow of each vehicle's full remaining energy, with cost equal to the slot
 index. Vehicles left out of the set receive whatever site capacity remains,
-earliest departure first, and again as early as possible.
+earliest departure first, and again as early as possible. A vehicle that can
+still finish is not delayed so that a dropped vehicle can charge sooner.
+
+On S2-B that residual is 600 Wh for E2, so `at_risk` is 10400 Wh. `tools/refsim`
+reports 9083 Wh for the same day: its joint schedule defers vehicles that can
+charge later and gives E2 the power they would have taken early. `plan` does
+not. Callers publish `plan`'s shortfall.
 
 The first slot's flows, divided by the slot length, are the setpoints. No
 setpoint exceeds the vehicle's `max_w` or is given to a vehicle that is not
