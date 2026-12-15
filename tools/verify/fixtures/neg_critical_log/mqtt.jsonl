@@ -1,0 +1,3 @@
+{"ts": "2026-12-15T05:30:00Z", "topic": "everest_api/evse_manager_1/var/powermeter", "payload": {"timestamp": "2026-12-15T05:30:00Z", "power_W": {"total": 11000}, "energy_Wh_import": {"total": 0}}}
+{"ts": "2026-12-15T06:30:00Z", "topic": "everest_api/evse_manager_1/var/powermeter", "payload": {"timestamp": "2026-12-15T06:30:00Z", "power_W": {"total": 0}, "energy_Wh_import": {"total": 11000}}}
+{"ts": "2026-12-15T06:30:00Z", "topic": "everest_api/evse_manager_1/var/session_info", "payload": {"state": "Finished", "charged_energy_wh": 11000, "latest_total_w": 0, "permanent_fault": true, "datetime": "2026-12-15T06:30:00Z"}}

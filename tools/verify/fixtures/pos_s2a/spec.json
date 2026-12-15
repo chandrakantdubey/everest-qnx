@@ -1,0 +1,27 @@
+{
+  "scenario_name": "S2-A (positive fixture)",
+  "nominal_voltage_v": 230,
+  "power_tolerance_w": 0,
+  "transition_grace_ms": 0,
+  "site_limits": [
+    {"start": "2026-12-15T04:00:00Z", "end": "2026-12-15T05:30:00Z", "limit_w": 44000},
+    {"start": "2026-12-15T05:30:00Z", "end": "2026-12-15T06:30:00Z", "limit_w": 22000},
+    {"start": "2026-12-15T06:30:00Z", "end": "2026-12-15T09:00:00Z", "limit_w": 44000}
+  ],
+  "chargers": [
+    {"evse_id": "evse_manager_1", "max_power_w": 11000},
+    {"evse_id": "evse_manager_2", "max_power_w": 11000},
+    {"evse_id": "evse_manager_3", "max_power_w": 11000},
+    {"evse_id": "evse_manager_4", "max_power_w": 11000},
+    {"evse_id": "evse_manager_5", "max_power_w": 11000},
+    {"evse_id": "evse_manager_6", "max_power_w": 11000}
+  ],
+  "vehicles": [
+    {"van_id": "V1", "evse_id": "evse_manager_1", "plug_in": "2026-12-15T04:00:00Z", "departure": "2026-12-15T07:30:00Z", "energy_needed_wh": 11000, "max_power_w": 11000, "expected_ready": true},
+    {"van_id": "V2", "evse_id": "evse_manager_2", "plug_in": "2026-12-15T04:45:00Z", "departure": "2026-12-15T07:45:00Z", "energy_needed_wh": 11000, "max_power_w": 11000, "expected_ready": true},
+    {"van_id": "V3", "evse_id": "evse_manager_3", "plug_in": "2026-12-15T04:45:00Z", "departure": "2026-12-15T08:00:00Z", "energy_needed_wh": 11000, "max_power_w": 11000, "expected_ready": true},
+    {"van_id": "V4", "evse_id": "evse_manager_4", "plug_in": "2026-12-15T04:45:00Z", "departure": "2026-12-15T07:00:00Z", "energy_needed_wh": 11000, "max_power_w": 7400,  "expected_ready": true},
+    {"van_id": "E1", "evse_id": "evse_manager_5", "plug_in": "2026-12-15T05:20:00Z", "departure": "2026-12-15T06:30:00Z", "energy_needed_wh": 11000, "max_power_w": 11000, "expected_ready": true},
+    {"van_id": "E2", "evse_id": "evse_manager_6", "plug_in": "2026-12-15T05:20:00Z", "departure": "2026-12-15T06:30:00Z", "energy_needed_wh": 11000, "max_power_w": 11000, "expected_ready": true}
+  ]
+}

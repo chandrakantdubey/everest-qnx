@@ -1,0 +1,12 @@
+{
+  "scenario_name": "neg_late_delivery",
+  "site_limits": [
+    {"start": "2026-12-15T05:30:00Z", "end": "2026-12-15T06:40:00Z", "limit_w": 22000}
+  ],
+  "chargers": [
+    {"evse_id": "evse_manager_5", "max_power_w": 11000}
+  ],
+  "vehicles": [
+    {"van_id": "E1", "evse_id": "evse_manager_5", "plug_in": "2026-12-15T05:30:00Z", "departure": "2026-12-15T06:30:00Z", "energy_needed_wh": 11000, "max_power_w": 11000}
+  ]
+}

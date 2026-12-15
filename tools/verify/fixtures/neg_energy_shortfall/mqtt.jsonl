@@ -1,0 +1,2 @@
+{"ts": "2026-12-15T05:30:00Z", "topic": "everest_api/evse_manager_6/var/powermeter", "payload": {"timestamp": "2026-12-15T05:30:00Z", "power_W": {"total": 9500}, "energy_Wh_import": {"total": 0}}}
+{"ts": "2026-12-15T06:30:00Z", "topic": "everest_api/evse_manager_6/var/powermeter", "payload": {"timestamp": "2026-12-15T06:30:00Z", "power_W": {"total": 0}, "energy_Wh_import": {"total": 9500}}}

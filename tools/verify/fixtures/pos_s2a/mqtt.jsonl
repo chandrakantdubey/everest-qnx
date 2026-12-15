@@ -1,0 +1,24 @@
+{"ts": "2026-12-15T04:00:00Z", "topic": "everest_api/connectors", "payload": ["evse_manager_1", "evse_manager_2", "evse_manager_3", "evse_manager_4", "evse_manager_5", "evse_manager_6"]}
+{"ts": "2026-12-15T04:00:00Z", "topic": "everest_api/evse_manager_1/var/powermeter", "payload": {"timestamp": "2026-12-15T04:00:00Z", "power_W": {"total": 11000}, "energy_Wh_import": {"total": 0}}}
+{"ts": "2026-12-15T04:45:00Z", "topic": "everest_api/evse_manager_1/var/powermeter", "payload": {"timestamp": "2026-12-15T04:45:00Z", "power_W": {"total": 11000}, "energy_Wh_import": {"total": 8250}}}
+{"ts": "2026-12-15T05:00:00Z", "topic": "everest_api/evse_manager_1/var/powermeter", "payload": {"timestamp": "2026-12-15T05:00:00Z", "power_W": {"total": 0}, "energy_Wh_import": {"total": 11000}}}
+{"ts": "2026-12-15T04:45:00Z", "topic": "everest_api/evse_manager_2/var/powermeter", "payload": {"timestamp": "2026-12-15T04:45:00Z", "power_W": {"total": 11000}, "energy_Wh_import": {"total": 0}}}
+{"ts": "2026-12-15T05:20:00Z", "topic": "everest_api/evse_manager_2/var/powermeter", "payload": {"timestamp": "2026-12-15T05:20:00Z", "power_W": {"total": 11000}, "energy_Wh_import": {"total": 6416.667}}}
+{"ts": "2026-12-15T05:30:00Z", "topic": "everest_api/evse_manager_2/var/powermeter", "payload": {"timestamp": "2026-12-15T05:30:00Z", "power_W": {"total": 0}, "energy_Wh_import": {"total": 8250}}}
+{"ts": "2026-12-15T06:25:00Z", "topic": "everest_api/evse_manager_2/var/powermeter", "payload": {"timestamp": "2026-12-15T06:25:00Z", "power_W": {"total": 11000}, "energy_Wh_import": {"total": 8250}}}
+{"ts": "2026-12-15T06:40:00Z", "topic": "everest_api/evse_manager_2/var/powermeter", "payload": {"timestamp": "2026-12-15T06:40:00Z", "power_W": {"total": 0}, "energy_Wh_import": {"total": 11000}}}
+{"ts": "2026-12-15T04:45:00Z", "topic": "everest_api/evse_manager_3/var/powermeter", "payload": {"timestamp": "2026-12-15T04:45:00Z", "power_W": {"total": 11000}, "energy_Wh_import": {"total": 0}}}
+{"ts": "2026-12-15T05:20:00Z", "topic": "everest_api/evse_manager_3/var/powermeter", "payload": {"timestamp": "2026-12-15T05:20:00Z", "power_W": {"total": 3600}, "energy_Wh_import": {"total": 6416.667}}}
+{"ts": "2026-12-15T05:30:00Z", "topic": "everest_api/evse_manager_3/var/powermeter", "payload": {"timestamp": "2026-12-15T05:30:00Z", "power_W": {"total": 0}, "energy_Wh_import": {"total": 7016.667}}}
+{"ts": "2026-12-15T06:30:00Z", "topic": "everest_api/evse_manager_3/var/powermeter", "payload": {"timestamp": "2026-12-15T06:30:00Z", "power_W": {"total": 11000}, "energy_Wh_import": {"total": 7383.333}}}
+{"ts": "2026-12-15T06:51:00Z", "topic": "everest_api/evse_manager_3/var/powermeter", "payload": {"timestamp": "2026-12-15T06:51:00Z", "power_W": {"total": 0}, "energy_Wh_import": {"total": 11000}}}
+{"ts": "2026-12-15T04:45:00Z", "topic": "everest_api/evse_manager_4/var/powermeter", "payload": {"timestamp": "2026-12-15T04:45:00Z", "power_W": {"total": 7400}, "energy_Wh_import": {"total": 0}}}
+{"ts": "2026-12-15T05:30:00Z", "topic": "everest_api/evse_manager_4/var/powermeter", "payload": {"timestamp": "2026-12-15T05:30:00Z", "power_W": {"total": 0}, "energy_Wh_import": {"total": 5550}}}
+{"ts": "2026-12-15T06:06:00Z", "topic": "everest_api/evse_manager_4/var/powermeter", "payload": {"timestamp": "2026-12-15T06:06:00Z", "power_W": {"total": 7400}, "energy_Wh_import": {"total": 5550}}}
+{"ts": "2026-12-15T06:55:00Z", "topic": "everest_api/evse_manager_4/var/powermeter", "payload": {"timestamp": "2026-12-15T06:55:00Z", "power_W": {"total": 0}, "energy_Wh_import": {"total": 11000}}}
+{"ts": "2026-12-15T05:20:00Z", "topic": "everest_api/1/evse_manager_consumer/evse_manager_5/e2m/powermeter", "payload": {"timestamp": "2026-12-15T05:20:00Z", "power_W": {"total": 11000}, "energy_Wh_import": {"total": 0}}}
+{"ts": "2026-12-15T06:06:00Z", "topic": "everest_api/1/evse_manager_consumer/evse_manager_5/e2m/powermeter", "payload": {"timestamp": "2026-12-15T06:06:00Z", "power_W": {"total": 7300}, "energy_Wh_import": {"total": 8433.333}}}
+{"ts": "2026-12-15T06:25:00Z", "topic": "everest_api/1/evse_manager_consumer/evse_manager_5/e2m/powermeter", "payload": {"timestamp": "2026-12-15T06:25:00Z", "power_W": {"total": 0}, "energy_Wh_import": {"total": 11000}}}
+{"ts": "2026-12-15T05:20:00Z", "topic": "everest_api/1/evse_manager_consumer/evse_manager_6/e2m/powermeter", "payload": {"timestamp": "2026-12-15T05:20:00Z", "power_W": {"total": 11000}, "energy_Wh_import": {"total": 0}}}
+{"ts": "2026-12-15T06:06:00Z", "topic": "everest_api/1/evse_manager_consumer/evse_manager_6/e2m/powermeter", "payload": {"timestamp": "2026-12-15T06:06:00Z", "power_W": {"total": 7300}, "energy_Wh_import": {"total": 8433.333}}}
+{"ts": "2026-12-15T06:25:00Z", "topic": "everest_api/1/evse_manager_consumer/evse_manager_6/e2m/powermeter", "payload": {"timestamp": "2026-12-15T06:25:00Z", "power_W": {"total": 0}, "energy_Wh_import": {"total": 11000}}}

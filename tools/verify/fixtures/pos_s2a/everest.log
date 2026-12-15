@@ -1,0 +1,3 @@
+2026-12-15 04:00:00.000000 [INFO] energy_manager  Starting EnergyManager depot run
+2026-12-15 05:30:00.000000 [INFO] energy_manager  evse_manager_5 Enforce limits 16A 11000W 3 ph
+2026-12-15 06:25:00.000000 [INFO] evse_manager_5  Session finished cleanly
