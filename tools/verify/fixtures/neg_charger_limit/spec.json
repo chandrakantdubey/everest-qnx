@@ -1,0 +1,12 @@
+{
+  "scenario_name": "neg_charger_limit",
+  "site_limits": [
+    {"start": "2026-12-15T05:00:00Z", "end": "2026-12-15T07:00:00Z", "limit_w": 44000}
+  ],
+  "chargers": [
+    {"evse_id": "evse_manager_4", "max_power_w": 11000}
+  ],
+  "vehicles": [
+    {"van_id": "V4", "evse_id": "evse_manager_4", "plug_in": "2026-12-15T05:00:00Z", "departure": "2026-12-15T07:00:00Z", "energy_needed_wh": 11000, "max_power_w": 7400}
+  ]
+}
