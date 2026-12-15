@@ -1,0 +1,17 @@
+{
+  "name": "S1-B",
+  "description": "Six vans, uniform 11 kW chargers, 44 kW site limit drops to 11 kW during 05:30-06:30.",
+  "vans": [
+    {"van_id": "V1", "plug_in": "04:45", "departure": "07:30", "energy_needed_wh": 11000, "max_power_w": 11000},
+    {"van_id": "V2", "plug_in": "04:45", "departure": "07:45", "energy_needed_wh": 11000, "max_power_w": 11000},
+    {"van_id": "V3", "plug_in": "04:45", "departure": "08:00", "energy_needed_wh": 11000, "max_power_w": 11000},
+    {"van_id": "V4", "plug_in": "04:45", "departure": "08:30", "energy_needed_wh": 11000, "max_power_w": 11000},
+    {"van_id": "E1", "plug_in": "05:30", "departure": "06:30", "energy_needed_wh": 11000, "max_power_w": 11000},
+    {"van_id": "E2", "plug_in": "05:30", "departure": "06:30", "energy_needed_wh": 11000, "max_power_w": 11000}
+  ],
+  "site_limits": [
+    {"start": "04:00", "end": "05:30", "limit_w": 44000},
+    {"start": "05:30", "end": "06:30", "limit_w": 11000},
+    {"start": "06:30", "end": "09:00", "limit_w": 44000}
+  ]
+}
