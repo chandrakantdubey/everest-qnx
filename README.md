@@ -6,6 +6,9 @@ Bring [EVerest](https://github.com/EVerest/EVerest), the Linux Foundation Energy
 
 ## See it
 
+- **Demo video (2:49):** https://youtu.be/S7zTNn9mS7A, with every QNX result shown in it recorded live on QNX 8.0
+- **Project page:** https://devpost.com/software/everest-qnx-everest-ev-charging-stack-on-qnx-8-0
+
 Open the static dispatcher view (`console/index.html`) to replay scenario **S2-A** during the `05:30–06:30` grid drop (`44 -> 22 kW`), or follow the 5-minute Linux walkthrough in [docs/demo.md](docs/demo.md):
 
 ![DepotReady Dispatcher View at 06:10 during S2-A](console/screenshots/s2a-depotready-0610.png)
