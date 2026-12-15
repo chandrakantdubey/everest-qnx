@@ -1,0 +1,34 @@
+From 4050d9a56eb7f56ad861ea6b36dd1765a1d94811 Mon Sep 17 00:00:00 2001
+From: Chandrakant Dubey <919chandrakant@gmail.com>
+Date: Tue, 15 Dec 2026 14:19:54 +0530
+Subject: [PATCH 3/3] fix(io): report failure instead of failing to build where
+ EXTPROC is missing
+
+EXTPROC is a Linux/BSD termios extension and does not exist on QNX. set_extproc_flag() now returns false there, which matches its documented contract ('false otherwise'), and make_pty_mode_aware() reports that the mode is unavailable.
+
+Signed-off-by: Chandrakant Dubey <919chandrakant@gmail.com>
+---
+ lib/everest/io/src/serial/serial.cpp | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/lib/everest/io/src/serial/serial.cpp b/lib/everest/io/src/serial/serial.cpp
+index 43da9f5..4d8cf7b 100644
+--- a/lib/everest/io/src/serial/serial.cpp
++++ b/lib/everest/io/src/serial/serial.cpp
+@@ -47,7 +47,13 @@ bool set_extproc_flag(int fd) {
+     if (tcgetattr(fd, &tio) == -1) {
+         return false;
+     }
++#ifdef EXTPROC
+     tio.c_lflag |= EXTPROC;
++#else
++    // EXTPROC is a Linux/BSD termios extension. Without it (for example on QNX) leave the
++    // terminal settings unchanged and report that the flag could not be set.
++    return false;
++#endif
+ 
+     if (tcsetattr(fd, TCSANOW, &tio) == -1) {
+         return false;
+-- 
+2.56.1
+

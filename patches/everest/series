@@ -1,3 +1,6 @@
 # Patches applied to EVerest, in order, one file name per line.
 # Create patches with `git format-patch` from upstream/EVerest (branch everest-qnx).
 # Blank lines and lines starting with # are ignored.
+0001-fix-io-build-fd_event_handler-where-epoll-has-no-EPO.patch
+0002-fix-io-include-sys-socket.h-for-AF_INET-in-mdns.cpp.patch
+0003-fix-io-report-failure-instead-of-failing-to-build-wh.patch
