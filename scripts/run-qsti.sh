@@ -31,16 +31,23 @@ QSTI_PASS="${QSTI_PASS:-qnxuser}"
 OUT="$QSTI_DIR/output"
 PIDFILE="$OUT/qemu.pid"
 CONSOLE="$OUT/console.log"
-COMMON_OPTS=(-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR
+# -F /dev/null: ignore the user and system ssh config. Some hosts ship config files that ssh
+# rejects inside an agent sandbox ("Bad owner or permissions"), and nothing in them is needed here.
+COMMON_OPTS=(-F /dev/null -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR
              -o ConnectTimeout=5 -o PreferredAuthentications=password -o PubkeyAuthentication=no)
 SSH_OPTS=("${COMMON_OPTS[@]}" -p "$QSTI_SSH")
 SCP_OPTS=("${COMMON_OPTS[@]}" -P "$QSTI_SSH")
 
 die() { echo "error: $*" >&2; exit 1; }
 
+# The QEMU process may be invisible from inside an agent sandbox, so also accept a listening
+# SSH port as proof that the guest is up.
 running() {
-  [[ -f "$PIDFILE" ]] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null
+  if [[ -f "$PIDFILE" ]] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then return 0; fi
+  port_open
 }
+
+port_open() { (exec 3<>"/dev/tcp/127.0.0.1/$QSTI_SSH") 2>/dev/null; }
 
 need_sshpass() { command -v sshpass >/dev/null || die "sshpass not found (dnf/apt install sshpass)"; }
 
@@ -83,7 +90,10 @@ cmd_start() {
 }
 
 cmd_stop() {
-  running || { echo "not running"; return 0; }
+  if ! { [[ -f "$PIDFILE" ]] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; }; then
+    if port_open; then die "the guest answers but its process isn't visible here (agent sandbox?); stop it from a normal terminal"; fi
+    echo "not running"; return 0
+  fi
   local pid; pid="$(cat "$PIDFILE")"
   kill "$pid"
   for _ in $(seq 1 20); do kill -0 "$pid" 2>/dev/null || { echo "stopped"; return 0; }; sleep 0.5; done
@@ -92,7 +102,13 @@ cmd_stop() {
 }
 
 cmd_status() {
-  if running; then echo "running (pid $(cat "$PIDFILE")), ssh port $QSTI_SSH"; else echo "not running"; fi
+  if [[ -f "$PIDFILE" ]] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
+    echo "running (pid $(cat "$PIDFILE")), ssh port $QSTI_SSH"
+  elif port_open; then
+    echo "running (ssh port $QSTI_SSH answers; process not visible from here)"
+  else
+    echo "not running"
+  fi
 }
 
 cmd_ssh() {
