@@ -2,6 +2,8 @@ name: Linux
 
 on:
   pull_request:
+    branches:
+      - main
   push:
     branches:
       - main
@@ -47,6 +49,43 @@ jobs:
 
       - name: Run reference simulator tests
         run: python3 -m unittest discover -s tools/refsim/tests -t .
+
+      - name: Run verifier unit tests
+        run: python3 -m unittest discover -s tools/verify/tests -t .
+
+      - name: Check verifier fixture verdicts
+        run: |
+          mapfile -t fixtures < <(find tools/verify/fixtures -mindepth 1 -maxdepth 1 -type d | sort)
+          if [[ ${#fixtures[@]} -eq 0 ]]; then
+            echo "no verifier fixtures found" >&2
+            exit 1
+          fi
+
+          for fixture in "${fixtures[@]}"; do
+            name="${fixture##*/}"
+            case "$name" in
+              neg_*) expected=FAIL; expected_status=1 ;;
+              pos_*) expected=PASS; expected_status=0 ;;
+              *) echo "unexpected verifier fixture name: $name" >&2; exit 1 ;;
+            esac
+
+            if output=$(python3 -m tools.verify \
+              --spec "$fixture/spec.json" \
+              --mqtt "$fixture/mqtt.jsonl" \
+              --log "$fixture/everest.log" 2>&1); then
+              status=0
+            else
+              status=$?
+            fi
+            printf '%s\n' "$output"
+
+            if [[ "$status" -ne "$expected_status" ]] || \
+              ! grep -Fxq "VERDICT: $expected" <<<"$output"; then
+              echo "fixture $name expected $expected (exit $expected_status), got exit $status" >&2
+              exit 1
+            fi
+            echo "fixture $name: $expected"
+          done
 
       - name: Configure the patched IO library
         run: |
