@@ -50,6 +50,7 @@ The event loop works on QNX: `event_fd`, `timer_fd`, `fd_event_client`, `fd_even
 | 0023 | `io/src/CMakeLists.txt` | Leave CAN, netlink (including `link_tracker`, `peer_liveness`) and TUN/TAP sources out when `CMAKE_SYSTEM_NAME` is `QNX` | They include `linux/can.h`, `linux/netlink.h` etc. `link_tracker` and `peer_liveness` compile but need symbols of the excluded files, so an executable fails to link with `--no-allow-shlib-undefined`. The io tests that use them still need excluding (issue: io unit tests on QNX). | Yes |
 | 0024 | `io/src/event/timer_fd.cpp` | `extern "C"` around `<sys/timerfd.h>` on QNX | That header has no C++ guard (`epoll.h`, `eventfd.h` do), so the mangled `timerfd_create(int, int)` was referenced. | Yes |
 | 0025 | `io/src/CMakeLists.txt` | Link `epoll`, `eventfd`, `timerfd` on QNX | These live in separate libraries on QNX, not in libc. | Yes |
+| 0026 | `io/test/CMakeLists.txt` | Leave CAN, netlink and TUN/TAP tests out on QNX; skip the standalone TLS test target | The six Linux-interface tests use Linux UAPI headers or symbols from excluded sources. The TLS test runner also includes Linux-only `<linux/limits.h>`. Linux builds retain all tests. | Yes |
 
 The series compiles with no warnings at `-Wall -Wextra` on both Linux (GCC 16) and QNX. `socket/socket.cpp` was checked on QNX with `g++ -std=c++17 -Wall -Wextra -fsyntax-only` (was 23 errors, now none).
 
