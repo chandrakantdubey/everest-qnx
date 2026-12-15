@@ -4,6 +4,12 @@ Bring [EVerest](https://github.com/EVerest/EVerest), the Linux Foundation Energy
 
 > **Status (December 15, 2026):** work in progress. Everything listed under "Works today" was run on QNX 8.0.0 (x86_64, QEMU/KVM), with evidence in `docs/PORTING.md` and the linked pull requests. Not ready for production use.
 
+## See it
+
+Open the static dispatcher view (`console/index.html`) to replay scenario **S2-A** during the `05:30–06:30` grid drop (`44 -> 22 kW`), or follow the 5-minute Linux walkthrough in [docs/demo.md](docs/demo.md):
+
+![DepotReady Dispatcher View at 06:10 during S2-A](console/screenshots/s2a-depotready-0610.png)
+
 ## The problem DepotReady solves
 
 When a depot's power is limited, EVerest's energy manager shares power between chargers without knowing when each vehicle has to leave. DepotReady charges vehicles in the order they must depart, checks whether every departure can still be met, and reports which vehicle will be short and by how much.
