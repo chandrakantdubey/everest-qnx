@@ -45,21 +45,27 @@ The porting layer that brings EVerest to QNX 8.0, plus DepotReady, a departure-a
 
 ## Build and test
 
-The scripts are being written. Until they exist, these steps are the intended flow:
-
 ```bash
-# Linux baseline
-scripts/fetch-everest.sh            # EVerest 2026.10.1 -> upstream/EVerest
-scripts/apply-patches.sh            # applies patches/everest/series
+# Get EVerest (pinned in scripts/versions.env) and apply our patches
+scripts/fetch-everest.sh                  # -> upstream/EVerest, ignored by git
+scripts/apply-patches.sh                  # applies patches/everest/series; --reset to start over
+
+# Linux (any machine). Build only what you need; a full build is large.
 export CPM_SOURCE_CACHE=$HOME/.cache/CPM
-cmake -S upstream/EVerest -B build/linux -G Ninja
+cmake -S upstream/EVerest -B build/linux -G Ninja -DEVEREST_PACKAGES="base;core;runtime"
 cmake --build build/linux
 
-# QNX (only on machines with a licensed QNX SDP 8.0)
-source ~/qnx800/qnxsdp-env.sh
-scripts/build-qnx.sh x86_64
-scripts/deploy-qnx.sh <target-ip>
+# QNX target: the Quick Start Target Image under QEMU (machines with a QNX SDP)
+scripts/run-qsti.sh start                 # boots in ~15 s; SSH on 127.0.0.1:2222
+scripts/run-qsti.sh ssh [command]         # login: qnxuser / qnxuser, sudo works inside
+scripts/run-qsti.sh scp file qnx:/tmp/    # copy to the guest
+scripts/run-qsti.sh stop
+source ~/qnx800/qnxsdp-env.sh             # for cross-compiling with qcc
 ```
+
+On the guest: `clang` (as `gcc`), `cmake`, `ninja`, `python3` and `git` are installed, so you can build there natively. Install packages with `echo qnxuser | sudo -S -p "" apk add <pkg>`. Install `qnx-fd-notify-dev` for the `epoll`, `eventfd`, `timerfd` and `signalfd` headers.
+
+What the guest lacks compared with Linux is in `docs/porting-inventory.md`.
 
 Update this section in the same PR that changes the scripts.
 

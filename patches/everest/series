@@ -1,0 +1,3 @@
+# Patches applied to EVerest, in order, one file name per line.
+# Create patches with `git format-patch` from upstream/EVerest (branch everest-qnx).
+# Blank lines and lines starting with # are ignored.
