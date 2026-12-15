@@ -40,14 +40,14 @@ flowchart TB
 
     REFSIM -->|--timeline JSON| CONSOLE
     MQTT -.->|recorded mqtt.jsonl + everest.log| VERIFY
-    PORT -.->|patches 0001-0025 + ev-cli| QNX
+    PORT -.->|patch series in patches/everest/ + ev-cli| QNX
 ```
 
 ## Component Status
 
 | Component | Purpose | Status on Linux | Status on QNX 8.0 |
 |---|---|---|---|
-| **EVerest `lib/everest/io` + `framework`** | Epoll/eventfd/timerfd event loop, BSD sockets, module process manager | Builds and tests pass | **Builds and links** (`patches/everest/0001`–`0025`, `docs/PORTING.md`) |
+| **EVerest `lib/everest/io` + `framework`** | Epoll/eventfd/timerfd event loop, BSD sockets, module process manager | CI builds patched `everest_io` on Ubuntu 24.04; `framework` tests not run on Linux | **Builds and links** (the patch series in `patches/everest/`, `docs/PORTING.md`) |
 | **Simulated site (`config/qnx-sil-ac-basic.yaml`)** | `Auth`, `DummyTokenProvider`, `DummyTokenValidator`, `EvseManager`, `EnergyManager`, `EnergyNode`, `YetiSimulator`, `EvManager` + `mosquitto` | Upstream EVerest SIL | **In progress** (no recorded QNX `evidence/` run yet) |
 | **`depotready/` planner library** | Exact integer max-flow / min-cost-flow charging planner (C++17) | 14/14 tests pass | **14/14 tests pass, built natively** |
 | **`DepotReady` EVerest module** | Reads `ev_info`/`session_event`/`powermeter`, calls `depotready::plan()`, writes `set_external_limits` onto `EnergyNode` (`docs/depotready-design.md`) | **In review (PR #21)** | Pending PR #21 merge and QNX SIL run |
