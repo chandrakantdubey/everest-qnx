@@ -15,9 +15,11 @@ from .models import (
     MS_PER_MINUTE,
     MS_PER_SECOND,
     RunResult,
+    Scenario,
     format_kwh,
     format_time_ms,
     load_scenario,
+    wms_to_wh_fraction,
 )
 from .policies import POLICY_NAMES
 from .sim import (
@@ -54,11 +56,41 @@ def _outcome_summary(res: RunResult) -> str:
     return f"{base} ({'; '.join(shortfalls)})"
 
 
+def build_timeline_entries(scenario: Scenario, res: RunResult) -> list[dict[str, object]]:
+    """Build exact-string per-interval timeline entries for a simulation run."""
+    cumulative_wms: dict[str, Fraction] = {v.van_id: Fraction(0) for v in scenario.vans}
+    entries: list[dict[str, object]] = []
+
+    for iv in res.timeline:
+        dt = iv.end_ms - iv.start_ms
+        for vid, p_w in iv.powers_w.items():
+            cumulative_wms[vid] += p_w * dt
+
+        total_w = sum(iv.powers_w.values(), Fraction(0))
+        entries.append(
+            {
+                "start": format_time_ms(iv.start_ms),
+                "end": format_time_ms(iv.end_ms),
+                "start_ms": str(iv.start_ms),
+                "end_ms": str(iv.end_ms),
+                "site_limit_w": str(iv.site_limit_w),
+                "total_power_w": str(total_w),
+                "powers_w": {v.van_id: str(iv.powers_w[v.van_id]) for v in scenario.vans},
+                "delivered_wh": {
+                    v.van_id: str(wms_to_wh_fraction(cumulative_wms[v.van_id]))
+                    for v in scenario.vans
+                },
+            }
+        )
+    return entries
+
+
 def _build_json_payload(
     scenario_paths: Sequence[Path],
     policies: Sequence[str],
     update_interval_ms: int,
     min_slack_ms: int,
+    include_timeline: bool = False,
 ) -> list[dict[str, object]]:
     payload: list[dict[str, object]] = []
     for path in scenario_paths:
@@ -69,7 +101,7 @@ def _build_json_payload(
             res = results[name]
             slack = check_slack(res, min_slack_ms=min_slack_ms)
             sens = run_sensitivity_plus_3pct(scen, name, update_interval_ms=update_interval_ms)
-            policy_entries[name] = {
+            entry: dict[str, object] = {
                 "ready_count": res.ready_count,
                 "total_vans": res.total_vans,
                 "slack_check": {
@@ -91,6 +123,9 @@ def _build_json_payload(
                     {
                         "van_id": o.van_id,
                         "ready": o.ready,
+                        "needed_wh": str(wms_to_wh_fraction(o.needed_wms)),
+                        "delivered_wh": str(wms_to_wh_fraction(o.delivered_wms)),
+                        "shortfall_wh": str(wms_to_wh_fraction(o.shortfall_wms)),
                         "delivered_kwh": format_kwh(o.delivered_wms),
                         "shortfall_kwh": format_kwh(o.shortfall_wms),
                         "completion_time": (
@@ -98,18 +133,47 @@ def _build_json_payload(
                             if o.completion_ms is not None
                             else None
                         ),
+                        "completion_ms": (
+                            str(o.completion_ms) if o.completion_ms is not None else None
+                        ),
                         "slack_ms": str(o.slack_ms) if o.slack_ms is not None else None,
                     }
                     for o in res.outcomes
                 ],
             }
-        payload.append(
-            {
-                "scenario": scen.name,
-                "description": scen.description,
-                "policies": policy_entries,
-            }
-        )
+            if include_timeline:
+                entry["timeline"] = build_timeline_entries(scen, res)
+            policy_entries[name] = entry
+
+        scenario_entry: dict[str, object] = {
+            "scenario": scen.name,
+            "description": scen.description,
+            "policies": policy_entries,
+        }
+        if include_timeline:
+            scenario_entry["vans"] = [
+                {
+                    "van_id": v.van_id,
+                    "plug_in": format_time_ms(v.plug_in_ms),
+                    "plug_in_ms": str(v.plug_in_ms),
+                    "departure": format_time_ms(v.departure_ms),
+                    "departure_ms": str(v.departure_ms),
+                    "energy_needed_wh": str(v.energy_needed_wh),
+                    "max_power_w": str(v.max_power_w),
+                }
+                for v in scen.vans
+            ]
+            scenario_entry["site_limits"] = [
+                {
+                    "start": format_time_ms(seg.start_ms),
+                    "start_ms": str(seg.start_ms),
+                    "end": format_time_ms(seg.end_ms),
+                    "end_ms": str(seg.end_ms),
+                    "limit_w": str(seg.limit_w),
+                }
+                for seg in scen.site_limits
+            ]
+        payload.append(scenario_entry)
     return payload
 
 
@@ -234,6 +298,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="Output results as JSON.",
     )
+    parser.add_argument(
+        "--timeline",
+        action="store_true",
+        help="Include exact per-interval timeline in JSON output (implies --json).",
+    )
     args = parser.parse_args(argv)
 
     scenario_paths = (
@@ -243,9 +312,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     policies = tuple(args.policies) if args.policies else POLICY_NAMES
 
-    if args.json:
+    if args.json or args.timeline:
         payload = _build_json_payload(
-            scenario_paths, policies, args.update_interval_ms, args.min_slack_ms
+            scenario_paths,
+            policies,
+            args.update_interval_ms,
+            args.min_slack_ms,
+            include_timeline=args.timeline,
         )
         print(json.dumps(payload, indent=2))
     else:

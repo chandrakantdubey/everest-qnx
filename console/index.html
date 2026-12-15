@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DepotReady — Depot Dispatcher View</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">QNX 8.0 + EVerest</span>
+      <div>
+        <h1>DepotReady Dispatcher View</h1>
+        <p class="subtitle" id="scenarioDesc">Loading scenario data…</p>
+      </div>
+    </div>
+
+    <div class="controls-cluster">
+      <div class="control-group" role="group" aria-label="Scenario selector">
+        <span class="control-label">Scenario</span>
+        <div class="seg-buttons" id="scenarioButtons">
+          <button type="button" class="seg-btn active" data-scenario="S2-A">S2-A (44 &rarr; 22 kW)</button>
+          <button type="button" class="seg-btn" data-scenario="S2-B">S2-B (44 &rarr; 11 kW)</button>
+        </div>
+      </div>
+
+      <div class="control-group" role="group" aria-label="Policy selector">
+        <span class="control-label">Policy</span>
+        <div class="seg-buttons" id="policyButtons">
+          <button type="button" class="seg-btn" data-policy="fcfs">FCFS</button>
+          <button type="button" class="seg-btn" data-policy="edf">EDF</button>
+          <button type="button" class="seg-btn" data-policy="even_split">EVerest even-split</button>
+          <button type="button" class="seg-btn active" data-policy="depot_ready">DepotReady</button>
+        </div>
+      </div>
+
+      <label class="file-btn" title="Load a custom tools.refsim --timeline JSON file">
+        Load JSON
+        <input type="file" id="jsonFileInput" accept=".json,application/json">
+      </label>
+    </div>
+  </header>
+
+  <main class="dashboard">
+    <section class="kpi-strip" aria-label="Live depot summary">
+      <article class="kpi-card">
+        <span class="kpi-label">Simulated Clock</span>
+        <strong class="kpi-value mono" id="kpiClock">07:00:00</strong>
+        <span class="kpi-note" id="kpiPhase">Post-recovery</span>
+      </article>
+      <article class="kpi-card" id="kpiSiteCard">
+        <span class="kpi-label">Site Draw / Limit</span>
+        <strong class="kpi-value mono" id="kpiSitePower">0.0 / 44.0 kW</strong>
+        <span class="kpi-note" id="kpiLimitNote">Normal capacity</span>
+      </article>
+      <article class="kpi-card" id="kpiReadyCard">
+        <span class="kpi-label">Vans Ready (Final)</span>
+        <strong class="kpi-value mono" id="kpiReadyCount">6 / 6</strong>
+        <span class="kpi-note" id="kpiReadyNow">0 ready at cursor</span>
+      </article>
+      <article class="kpi-card" id="kpiRiskCard">
+        <span class="kpi-label">Shortfall / At Risk</span>
+        <strong class="kpi-value mono" id="kpiRiskSummary">None</strong>
+        <span class="kpi-note" id="kpiSlackNote">Min slack: &mdash;</span>
+      </article>
+    </section>
+
+    <section class="playback-bar" aria-label="Timeline playback controls">
+      <div class="playback-left">
+        <button type="button" class="btn-primary" id="playPauseBtn">Play</button>
+        <button type="button" class="btn-secondary" id="stepBackBtn" title="Step back 1 minute">-1m</button>
+        <button type="button" class="btn-secondary" id="stepFwdBtn" title="Step forward 1 minute">+1m</button>
+        <label class="speed-label">
+          Speed
+          <select id="speedSelect" aria-label="Playback speed">
+            <option value="1">1 min/s</option>
+            <option value="5" selected>5 min/s</option>
+            <option value="15">15 min/s</option>
+            <option value="30">30 min/s</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="scrubber-wrap">
+        <input type="range" id="timeScrubber" min="0" max="100" value="0" aria-label="Scenario time scrubber">
+        <div class="milestone-row" id="milestoneButtons"></div>
+      </div>
+    </section>
+
+    <div class="main-grid">
+      <section class="panel chart-panel" aria-label="Site power versus site limit chart">
+        <div class="panel-header">
+          <div>
+            <h2>Site Power vs. Site Limit</h2>
+            <p class="panel-sub">Click anywhere on the chart to scrub. Shaded band marks the 05:30&ndash;06:30 grid drop.</p>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><span class="swatch swatch-limit"></span>Site limit (kW)</span>
+            <span class="legend-item"><span class="swatch swatch-draw"></span>Site draw (kW)</span>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <svg id="siteChart" viewBox="0 0 1040 340" role="img" aria-label="Site power versus site limit over time"></svg>
+        </div>
+      </section>
+
+      <section class="panel fleet-panel" aria-label="Vehicle fleet charging status">
+        <div class="panel-header">
+          <div>
+            <h2>Fleet Departure Board</h2>
+            <p class="panel-sub">Target energy, live charger power, and departure readiness per van.</p>
+          </div>
+          <span class="policy-pill" id="activePolicyBadge">Policy: DepotReady</span>
+        </div>
+        <div class="fleet-table-wrap">
+          <table class="fleet-table">
+            <thead>
+              <tr>
+                <th>Van</th>
+                <th>Window</th>
+                <th>Delivered / Need</th>
+                <th>Power</th>
+                <th>Status at Cursor</th>
+                <th>Departure Outcome</th>
+              </tr>
+            </thead>
+            <tbody id="fleetBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel comparison-panel" aria-label="Side-by-side policy comparison">
+      <div class="panel-header">
+        <div>
+          <h2>Side-by-Side Policy Comparison (<span id="compScenarioName">S2-A</span>)</h2>
+          <p class="panel-sub">All numbers generated directly by <code>tools/refsim</code>. Click any card to switch the active replay.</p>
+        </div>
+      </div>
+      <div class="comparison-grid" id="comparisonGrid"></div>
+    </section>
+  </main>
+
+  <script src="data/scenarios.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

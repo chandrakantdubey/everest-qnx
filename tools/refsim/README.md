@@ -48,6 +48,9 @@ python3 -m tools.refsim --details
 # Machine-readable JSON output
 python3 -m tools.refsim --json
 
+# Include exact per-interval timeline in JSON output
+python3 -m tools.refsim --scenario tools/refsim/scenarios/s2a.json --timeline
+
 # Run unit and scenario tests
 python3 -m unittest discover -s tools/refsim/tests -v
 ```
