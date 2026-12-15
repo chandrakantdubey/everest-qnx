@@ -1,0 +1,29 @@
+From 14e93b724c5bc01efd1cfa301e89acf60f066b8e Mon Sep 17 00:00:00 2001
+From: Chandrakant Dubey <919chandrakant@gmail.com>
+Date: Tue, 15 Dec 2026 15:01:38 +0530
+Subject: [PATCH 20/23] fix(tls): join the IPv6 multicast group with
+ IPV6_JOIN_GROUP
+
+IPV6_JOIN_GROUP is the RFC 3493 name of IPV6_ADD_MEMBERSHIP. glibc defines the latter as an alias, QNX only has the former. The argument is the same ipv6_mreq.
+
+Signed-off-by: chandrakantdubey <919chandrakant@gmail.com>
+---
+ lib/everest/tls/src/tls.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/lib/everest/tls/src/tls.cpp b/lib/everest/tls/src/tls.cpp
+index a90acf5..4e4d966 100644
+--- a/lib/everest/tls/src/tls.cpp
++++ b/lib/everest/tls/src/tls.cpp
+@@ -1925,7 +1925,7 @@ TlsKeyLoggingServer::TlsKeyLoggingServer(const std::string& interface_name, uint
+             result = false;
+         }
+ 
+-        if (setsockopt(fd, IPPROTO_IPV6, IPV6_ADD_MEMBERSHIP, &mreq, sizeof(mreq)) < 0) {
++        if (setsockopt(fd, IPPROTO_IPV6, IPV6_JOIN_GROUP, &mreq, sizeof(mreq)) < 0) {
+             log_error("Could not add multicast group membership");
+             result = false;
+         }
+-- 
+2.56.1
+

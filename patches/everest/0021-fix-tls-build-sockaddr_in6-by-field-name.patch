@@ -1,0 +1,59 @@
+From fe83c2e79d74d0f7df35dda4074bcbf51682298c Mon Sep 17 00:00:00 2001
+From: Chandrakant Dubey <919chandrakant@gmail.com>
+Date: Tue, 15 Dec 2026 15:01:45 +0530
+Subject: [PATCH 21/23] fix(tls): build sockaddr_in6 by field name
+
+The positional initializer {AF_INET6, htons(port), 0, {}, 0} assumes the Linux member order. On QNX sockaddr_in6 starts with sin6_len, so the initializer narrowed the family into it and left sin6_len unset. make_sockaddr_in6() assigns the fields by name and sets sin6_len on QNX.
+
+Signed-off-by: chandrakantdubey <919chandrakant@gmail.com>
+---
+ lib/everest/tls/src/tls.cpp | 19 +++++++++++++++++--
+ 1 file changed, 17 insertions(+), 2 deletions(-)
+
+diff --git a/lib/everest/tls/src/tls.cpp b/lib/everest/tls/src/tls.cpp
+index 4e4d966..d7f200e 100644
+--- a/lib/everest/tls/src/tls.cpp
++++ b/lib/everest/tls/src/tls.cpp
+@@ -88,6 +88,21 @@ using evse_security::OpenSSLProvider;
+ void sig_int_handler(int sig) {
+ }
+ 
++/**
++ * \brief wildcard-address IPv6 socket address for \p port
++ * \note fields are assigned by name: the member order of sockaddr_in6 differs between platforms,
++ *       QNX (BSD layout) starts with sin6_len
++ */
++sockaddr_in6 make_sockaddr_in6(std::uint16_t port) {
++    sockaddr_in6 address{};
++#ifdef __QNX__
++    address.sin6_len = sizeof(address);
++#endif
++    address.sin6_family = AF_INET6;
++    address.sin6_port = htons(port);
++    return address;
++}
++
+ // True the first time @p file is seen in @p seen, process wide. Keeps a per-line or
+ // per-reconnect message from flooding the log.
+ bool first_for_file(std::set<std::string>& seen, std::filesystem::path const& file) {
+@@ -1901,7 +1916,7 @@ TlsKeyLoggingServer::TlsKeyLoggingServer(const std::string& interface_name, uint
+         auto could_bind = false;
+         auto source_port = 49152;
+         for (; source_port < 65535; source_port++) {
+-            sockaddr_in6 source_address = {AF_INET6, htons(source_port), 0, {}, 0};
++            sockaddr_in6 source_address = make_sockaddr_in6(static_cast<std::uint16_t>(source_port));
+             if (bind(fd, reinterpret_cast<sockaddr*>(&source_address), sizeof(sockaddr_in6)) == 0) {
+                 could_bind = true;
+                 break;
+@@ -1935,7 +1950,7 @@ TlsKeyLoggingServer::TlsKeyLoggingServer(const std::string& interface_name, uint
+             result = false;
+         }
+ 
+-        destination_address = {AF_INET6, htons(port), 0, {}, 0};
++        destination_address = make_sockaddr_in6(static_cast<std::uint16_t>(port));
+         if (inet_pton(AF_INET6, LINK_LOCAL_MULTICAST, &destination_address.sin6_addr) <= 0) {
+             log_error("Failed to setup server address, reset key_log_fd");
+             result = false;
+-- 
+2.56.1
+

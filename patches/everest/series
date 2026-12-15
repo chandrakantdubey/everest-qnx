@@ -13,3 +13,16 @@
 0010-fix-io-refuse-TAP-devices-where-dev-net-tun-does-not.patch
 0011-fix-io-read-the-MAC-address-from-getifaddrs-where-SI.patch
 0012-test-io-cover-the-platform-dependent-socket-helpers.patch
+0013-fix-framework-do-not-include-sys-prctl.h-from-runtim.patch
+0014-fix-framework-report-Linux-capabilities-as-unsupport.patch
+0015-fix-framework-create-the-exec-handshake-pipe-without.patch
+0016-fix-framework-skip-PR_SET_PDEATHSIG-where-it-does-no.patch
+0017-fix-framework-include-sstream-and-iomanip-in-serial..patch
+0018-fix-framework-build-serial.cpp-where-B230400-and-CRT.patch
+0019-fix-tls-set-SA_RESTART-only-where-it-exists.patch
+0020-fix-tls-join-the-IPv6-multicast-group-with-IPV6_JOIN.patch
+0021-fix-tls-build-sockaddr_in6-by-field-name.patch
+0022-fix-date-check-the-range-of-parsed-time-points-in-na.patch
+0023-build-io-leave-SocketCAN-netlink-and-TUN-TAP-out-of-.patch
+0024-fix-io-declare-the-timerfd-functions-with-C-linkage-.patch
+0025-build-io-link-libepoll-libeventfd-and-libtimerfd-on-.patch

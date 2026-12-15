@@ -1,0 +1,75 @@
+From 35261315ede1bde8d80aed392fb8089fed75cbbc Mon Sep 17 00:00:00 2001
+From: Chandrakant Dubey <919chandrakant@gmail.com>
+Date: Tue, 15 Dec 2026 14:57:17 +0530
+Subject: [PATCH 16/23] fix(framework): skip PR_SET_PDEATHSIG where it does not
+ exist and warn once
+
+QNX has no prctl(PR_SET_PDEATHSIG). The manager documents it as a backstop, not the guarantee: its shutdown paths and ModuleProcessGuard stop the modules. Where the backstop is missing, SubProcess::create() logs one warning in the parent instead of silently dropping it. The getppid() check after fork stays.
+
+Signed-off-by: chandrakantdubey <919chandrakant@gmail.com>
+---
+ lib/everest/framework/src/system_unix.cpp | 19 ++++++++++++++++++-
+ 1 file changed, 18 insertions(+), 1 deletion(-)
+
+diff --git a/lib/everest/framework/src/system_unix.cpp b/lib/everest/framework/src/system_unix.cpp
+index a5ed553..0b79cc3 100644
+--- a/lib/everest/framework/src/system_unix.cpp
++++ b/lib/everest/framework/src/system_unix.cpp
+@@ -7,6 +7,7 @@
+ #include <array>
+ #include <cassert>
+ #include <chrono>
++#include <mutex>
+ #include <stdexcept>
+ #include <thread>
+ #include <vector>
+@@ -16,12 +17,17 @@
+ #include <poll.h>
+ #include <pwd.h>
+ #include <signal.h>
+-#include <sys/prctl.h>
+ #include <sys/signalfd.h>
+ #include <unistd.h>
+ 
++#ifdef __linux__
++#include <sys/prctl.h>
++#endif
++
+ #include <fmt/format.h>
+ 
++#include <everest/logging.hpp>
++
+ namespace Everest::system {
+ 
+ const auto PARENT_DIED_SIGNAL = SIGTERM;
+@@ -160,6 +166,15 @@ SubProcess SubProcess::create(const std::string& run_as_user) {
+     const auto reading_end_fd = pipefd[0];
+     const auto writing_end_fd = pipefd[1];
+ 
++#ifndef __linux__
++    // QNX has no PR_SET_PDEATHSIG. Without it, a module outlives a manager that dies without running its
++    // exit paths (SIGKILL, crash); the manager's own shutdown paths still stop the modules.
++    static std::once_flag pdeathsig_warning;
++    std::call_once(pdeathsig_warning, [] {
++        EVLOG_warning << "Module processes are not signalled when the manager dies unexpectedly on this platform";
++    });
++#endif
++
+     const auto parent_pid = getpid();
+ 
+     const auto pid = fork();
+@@ -180,9 +195,11 @@ SubProcess SubProcess::create(const std::string& run_as_user) {
+ 
+         // FIXME (aw): how does the the forked process does cleanup when receiving PARENT_DIED_SIGNAL compared to
+         //             _exit() before exec() has been called?
++#ifdef __linux__
+         if (prctl(PR_SET_PDEATHSIG, PARENT_DIED_SIGNAL)) {
+             handle.send_error_and_exit(fmt::format("Syscall prctl() failed ({}), exiting", strerror(errno)));
+         }
++#endif
+ 
+         if (getppid() != parent_pid) {
+             // kill ourself, with the same handler as we would have
+-- 
+2.56.1
+

@@ -1,0 +1,44 @@
+From afe20fa636cfe16723bc21d68e5ba6f511cc8c50 Mon Sep 17 00:00:00 2001
+From: Chandrakant Dubey <919chandrakant@gmail.com>
+Date: Tue, 15 Dec 2026 15:00:41 +0530
+Subject: [PATCH 18/23] fix(framework): build serial.cpp where B230400 and
+ CRTSCTS do not exist
+
+QNX termios.h has no B230400 (its highest named speed is B115200), so openDevice() reports 230400 baud as unsupported there. CRTSCTS is IHFLOW | OHFLOW on QNX.
+
+Signed-off-by: chandrakantdubey <919chandrakant@gmail.com>
+---
+ lib/everest/framework/lib/serial.cpp | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/lib/everest/framework/lib/serial.cpp b/lib/everest/framework/lib/serial.cpp
+index eaefe9b..e24a236 100644
+--- a/lib/everest/framework/lib/serial.cpp
++++ b/lib/everest/framework/lib/serial.cpp
+@@ -48,9 +48,11 @@ bool Serial::openDevice(const char* device, int _baud) {
+     case 115200:
+         baud = B115200;
+         break;
++#ifdef B230400
+     case 230400:
+         baud = B230400;
+         break;
++#endif // QNX termios.h stops at B115200: 230400 falls through to the unsupported case
+     default:
+         baud = 0;
+         return false;
+@@ -83,7 +85,11 @@ bool Serial::setSerialAttributes() {
+                                        // enable reading
+     tty.c_cflag &= ~(PARENB | PARODD); // shut off parity
+     tty.c_cflag &= ~CSTOPB;
++#ifdef CRTSCTS
+     tty.c_cflag &= ~CRTSCTS;
++#else
++    tty.c_cflag &= ~(IHFLOW | OHFLOW); // QNX names the hardware flow control bits IHFLOW and OHFLOW
++#endif
+ 
+     if (tcsetattr(fd, TCSANOW, &tty) != 0) {
+         printf("Serial: error %d from tcsetattr\n", errno);
+-- 
+2.56.1
+

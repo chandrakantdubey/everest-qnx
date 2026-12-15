@@ -1,0 +1,29 @@
+From b32789cd15dfd3f3c167e7dc6d787d4603bf0e6d Mon Sep 17 00:00:00 2001
+From: Chandrakant Dubey <919chandrakant@gmail.com>
+Date: Tue, 15 Dec 2026 15:00:41 +0530
+Subject: [PATCH 17/23] fix(framework): include <sstream> and <iomanip> in
+ serial.cpp
+
+Serial::hexdump() uses std::stringstream and std::setw but the file relied on libstdc++ pulling the headers in indirectly. libc++ (QNX) does not.
+Signed-off-by: chandrakantdubey <919chandrakant@gmail.com>
+---
+ lib/everest/framework/lib/serial.cpp | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/lib/everest/framework/lib/serial.cpp b/lib/everest/framework/lib/serial.cpp
+index 3f82a48..eaefe9b 100644
+--- a/lib/everest/framework/lib/serial.cpp
++++ b/lib/everest/framework/lib/serial.cpp
+@@ -3,6 +3,9 @@
+ #include <utils/helpers.hpp>
+ #include <utils/serial.hpp>
+ 
++#include <iomanip>
++#include <sstream>
++
+ #include <errno.h>
+ #include <fcntl.h>
+ #include <string.h>
+-- 
+2.56.1
+
