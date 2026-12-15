@@ -30,8 +30,8 @@ cmake -S depotready -B build/dr -G Ninja && cmake --build build/dr && ctest --te
 | DepotReady planner library (`depotready/`) | 14/14 tests pass | **14/14 tests pass, built natively** |
 | EVerest's code generator `ev-cli` (needs Rust `rpds-py`) | yes | **yes** (`scripts/qnx-python-deps.sh`, using QNX's `target-lexicon` fork) |
 | EVerest `base;core` CMake configure | yes | **yes**, completes |
-| EVerest io library (`lib/everest/io`), compile | yes | **33 of 42 files unchanged or patched; `socket.cpp` ported** (23 errors → 0) |
-| EVerest framework, compile | yes | in progress (156 objects compile; remaining failures listed in `docs/PORTING.md`) |
+| EVerest io library (`lib/everest/io`) | yes | **builds and links**: `socket.cpp` ported (23 errors → 0); CAN, netlink and TUN left out on QNX |
+| EVerest `everest_io` + `framework` libraries | yes | **build and link** (patches 0013–0025); a program linked against `libframework.so` with no undefined symbols loads and runs |
 | Simulated charging session (`config/qnx-sil-ac-basic.yaml`) | — | next |
 
 ## Where is QNX
@@ -40,16 +40,16 @@ cmake -S depotready -B build/dr -G Ninja && cmake --build build/dr && ctest --te
 |---|---|
 | Running the QNX 8.0 target under QEMU/KVM with user-mode networking | `scripts/run-qsti.sh` |
 | QNX 8.0 epoll, eventfd, timerfd and signalfd (package `qnx-fd-notify`): what compiles, what doesn't | `tools/probe-linux-apis.sh`, `docs/porting-inventory.md` |
-| Patches making EVerest's io library build on QNX: `EPOLLRDHUP`, BSD socket options, `SO_BINDTODEVICE` fallback, MAC address through `getifaddrs`/`AF_LINK` | `patches/everest/0001`–`0012`, `docs/PORTING.md` |
+| Patches making EVerest's io library and framework build and link on QNX: `EPOLLRDHUP`, BSD socket options, `SO_BINDTODEVICE` fallback, MAC address through `getifaddrs`/`AF_LINK`, linking `libepoll`/`libeventfd`/`libtimerfd`, C linkage for `timerfd.h` | `patches/everest/0001`–`0025`, `docs/PORTING.md` |
 | Building EVerest's Python tooling on QNX (Rust, maturin, `target-lexicon` fork) | `scripts/qnx-python-deps.sh`, `docs/qnx-python-deps.md` |
 | An 8-module simulated charging site with no ISO 15118, sized for QNX | `config/qnx-sil-ac-basic.yaml` |
-| Tutorial: port a Linux epoll event loop to QNX 8.0 | `codelab/` (in progress) |
+| Tutorial: port a Linux epoll event loop to QNX 8.0 | `codelab/port-epoll-event-loop-to-qnx.md` |
 
 ## How this repository works
 
 - **No EVerest source here.** `scripts/fetch-everest.sh` fetches the pinned release (2026.10.1), and `scripts/apply-patches.sh` applies `patches/everest/`, one logical change per patch, each ready for upstream review.
 - **No QNX SDP files or images.** You need your own QNX SDP 8.0, free for non-commercial use through [QNX Everywhere](https://www.qnx.com/getqnx).
-- **Build instructions:** `docs/BUILD.md` (in progress) and the build section of `AGENTS.md`.
+- **Build instructions:** `docs/BUILD.md` and the build section of `AGENTS.md`.
 
 | Path | Contents |
 |---|---|
