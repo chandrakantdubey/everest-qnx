@@ -1,14 +1,44 @@
 {
   "name": "QNX-3",
-  "description": "Three chargers for the QNX SIL run (V1 connector 1, V2 connector 2, E1 connector 3). Each van is limited to 6000 W; 60 s at that rate is 100 Wh. The site is 18000 W, drops to 6000 W from 00:03:00 to 00:06:00, then returns to 18000 W. E1 departs at 00:06:30, thirty seconds after the dip. Wall-clock time matches these timestamps. Even split misses E1; DepotReady finishes all three.",
+  "description": "Three chargers for the QNX SIL run (V1 connector 1, V2 connector 2, E1 connector 3). Each van is limited to 6000 W; 60 s at that rate is 100 Wh. The site is 18000 W, drops to 6000 W from 00:03:00 to 00:06:00, then returns to 18000 W. Departures are ready-by times, 35-48 s before the simulated cars unplug, so a few seconds of session start-up do not decide the outcome. Even split misses E1; DepotReady finishes all three.",
   "vans": [
-    {"van_id": "V1", "plug_in": "00:01:00", "departure": "00:08:00", "energy_needed_wh": 300, "max_power_w": 6000},
-    {"van_id": "V2", "plug_in": "00:02:00", "departure": "00:08:00", "energy_needed_wh": 300, "max_power_w": 6000},
-    {"van_id": "E1", "plug_in": "00:03:00", "departure": "00:06:30", "energy_needed_wh": 200, "max_power_w": 6000}
+    {
+      "van_id": "V1",
+      "plug_in": "00:01:00",
+      "departure": "00:07:30",
+      "energy_needed_wh": 300,
+      "max_power_w": 6000
+    },
+    {
+      "van_id": "V2",
+      "plug_in": "00:02:00",
+      "departure": "00:07:30",
+      "energy_needed_wh": 250,
+      "max_power_w": 6000
+    },
+    {
+      "van_id": "E1",
+      "plug_in": "00:03:00",
+      "departure": "00:05:45",
+      "energy_needed_wh": 200,
+      "max_power_w": 6000
+    }
   ],
   "site_limits": [
-    {"start": "00:00:00", "end": "00:03:00", "limit_w": 18000},
-    {"start": "00:03:00", "end": "00:06:00", "limit_w": 6000},
-    {"start": "00:06:00", "end": "00:09:00", "limit_w": 18000}
+    {
+      "start": "00:00:00",
+      "end": "00:03:00",
+      "limit_w": 18000
+    },
+    {
+      "start": "00:03:00",
+      "end": "00:06:00",
+      "limit_w": 6000
+    },
+    {
+      "start": "00:06:00",
+      "end": "00:09:00",
+      "limit_w": 18000
+    }
   ]
 }

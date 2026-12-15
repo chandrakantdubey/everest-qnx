@@ -105,11 +105,11 @@ class QnxThreeChargerTests(unittest.TestCase):
         for name in ("even_split", "depot_ready", "fcfs", "edf", "oracle"):
             verify_invariants(scen, results[name])
 
-        # 2000 W for the 3-minute dip is 100 Wh, plus 50 Wh in the 30 s after the
-        # site limit returns: 150 Wh delivered, 50 Wh short of 200 Wh.
+        # E1 is ready-by 00:05:45, inside the dip: 2000 W for 165 s is 91 2/3 Wh,
+        # 108 1/3 Wh short of 200 Wh.
         e1 = results["even_split"].outcome_for("E1")
         self.assertFalse(e1.ready)
-        self.assertEqual(e1.shortfall_wms, Fraction(wh_to_wms(50)))
+        self.assertEqual(e1.shortfall_wms, Fraction(390_000_000))
         self.assertEqual(results["even_split"].ready_count, 2)
         self.assertTrue(results["even_split"].outcome_for("V1").ready)
         self.assertTrue(results["even_split"].outcome_for("V2").ready)
@@ -119,7 +119,7 @@ class QnxThreeChargerTests(unittest.TestCase):
         self.assertEqual(results["edf"].ready_count, 3)
         self.assertEqual(results["fcfs"].ready_count, 2)
         self.assertEqual(
-            results["fcfs"].outcome_for("E1").shortfall_wms, Fraction(wh_to_wms(150))
+            results["fcfs"].outcome_for("E1").shortfall_wms, Fraction(wh_to_wms(175))
         )
 
 
