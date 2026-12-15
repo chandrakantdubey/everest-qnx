@@ -1,9 +1,9 @@
-From e27248178222f5ae235b8b5983438a82ae4bbc01 Mon Sep 17 00:00:00 2001
+From aedfa71fef238a6af417f2b8583416a828a5320c Mon Sep 17 00:00:00 2001
 From: chandrakantdubey <919chandrakant@gmail.com>
 Date: Tue, 15 Dec 2026 16:20:16 +0530
 Subject: [PATCH] feat(framework): stop modules when the manager dies on QNX
 
-QNX has no prctl(PR_SET_PDEATHSIG), so since the previous patch a module outlives a manager that is killed or crashes. Use QNX message passing instead: the manager creates a channel once and exports "<pid>:<chid>" as EV_PARENT_DEATH_CHANNEL to each module it forks. ModuleLoader::initialize() connects to that channel from a channel created with _NTO_CHF_COID_DISCONNECT. When the manager process ends, however it ends, the kernel destroys its channel and delivers a _PULSE_CODE_COIDDEATH pulse for that connection; the module then raises SIGTERM on itself, as PR_SET_PDEATHSIG would. If the manager is already gone when the module connects (ESRCH), it stops at once.
+QNX has no prctl(PR_SET_PDEATHSIG), so since the previous patch a module outlives a manager that is killed or crashes. Use QNX message passing instead: the manager creates a channel once and exports "<pid>:<chid>" as EV_PARENT_DEATH_CHANNEL in its own environment before the first fork, so each module inherits it (setenv() is not async-signal-safe, so the child must not call it between fork() and exec()). ModuleLoader::initialize() connects to that channel from a channel created with _NTO_CHF_COID_DISCONNECT. When the manager process ends, however it ends, the kernel destroys its channel and delivers a _PULSE_CODE_COIDDEATH pulse for that connection; the module then raises SIGTERM on itself, as PR_SET_PDEATHSIG would. If the manager is already gone when the module connects (ESRCH), it stops at once.
 
 The variable is unset after it is read, so processes the module starts do not watch the manager. Where no channel can be created, the manager keeps the one-time warning. On Linux nothing changes: parent_death_channel() and watch_parent_death() do nothing and PR_SET_PDEATHSIG is still used. Only C++ modules watch the channel; JavaScript and Python modules keep relying on the manager's shutdown paths.
 
@@ -15,10 +15,10 @@ Signed-off-by: chandrakantdubey <919chandrakant@gmail.com>
  lib/everest/framework/lib/CMakeLists.txt      |   1 +
  lib/everest/framework/lib/parent_death.cpp    | 111 ++++++++++++++++++
  lib/everest/framework/lib/runtime.cpp         |  14 +++
- lib/everest/framework/src/system_unix.cpp     |  21 +++-
+ lib/everest/framework/src/system_unix.cpp     |  17 ++-
  lib/everest/framework/tests/CMakeLists.txt    |   1 +
  .../framework/tests/test_parent_death.cpp     | 101 ++++++++++++++++
- 7 files changed, 272 insertions(+), 6 deletions(-)
+ 7 files changed, 269 insertions(+), 5 deletions(-)
  create mode 100644 lib/everest/framework/include/utils/parent_death.hpp
  create mode 100644 lib/everest/framework/lib/parent_death.cpp
  create mode 100644 lib/everest/framework/tests/test_parent_death.cpp
@@ -227,7 +227,7 @@ index 428baac..2627c7b 100644
  
      const auto start_time = std::chrono::steady_clock::now();
 diff --git a/lib/everest/framework/src/system_unix.cpp b/lib/everest/framework/src/system_unix.cpp
-index 0b79cc3..68ca675 100644
+index 0b79cc3..50ef77b 100644
 --- a/lib/everest/framework/src/system_unix.cpp
 +++ b/lib/everest/framework/src/system_unix.cpp
 @@ -27,6 +27,7 @@
@@ -238,7 +238,7 @@ index 0b79cc3..68ca675 100644
  
  namespace Everest::system {
  
-@@ -167,12 +168,16 @@ SubProcess SubProcess::create(const std::string& run_as_user) {
+@@ -167,11 +168,17 @@ SubProcess SubProcess::create(const std::string& run_as_user) {
      const auto writing_end_fd = pipefd[1];
  
  #ifndef __linux__
@@ -247,31 +247,20 @@ index 0b79cc3..68ca675 100644
 -    static std::once_flag pdeathsig_warning;
 -    std::call_once(pdeathsig_warning, [] {
 -        EVLOG_warning << "Module processes are not signalled when the manager dies unexpectedly on this platform";
--    });
 +    // Without PR_SET_PDEATHSIG, the module watches a channel of ours instead (see utils/parent_death.hpp), so it
 +    // still stops when we die without running our exit paths (SIGKILL, crash). Where that is unavailable too, the
 +    // manager's own shutdown paths are all that stop the modules.
-+    const auto parent_death = parent_death_channel();
-+    if (not parent_death) {
-+        static std::once_flag pdeathsig_warning;
-+        std::call_once(pdeathsig_warning, [] {
++    // The channel is exported here, once, and inherited: between fork() and exec() a child of this multithreaded
++    // process may only call async-signal-safe functions, and setenv() allocates.
++    static std::once_flag parent_death_export;
++    std::call_once(parent_death_export, [] {
++        const auto parent_death = parent_death_channel();
++        if (not parent_death or setenv(EV_PARENT_DEATH_CHANNEL, parent_death->c_str(), 1) != 0) {
 +            EVLOG_warning << "Module processes are not signalled when the manager dies unexpectedly on this platform";
-+        });
-+    }
- #endif
- 
-     const auto parent_pid = getpid();
-@@ -199,6 +204,10 @@ SubProcess SubProcess::create(const std::string& run_as_user) {
-         if (prctl(PR_SET_PDEATHSIG, PARENT_DIED_SIGNAL)) {
-             handle.send_error_and_exit(fmt::format("Syscall prctl() failed ({}), exiting", strerror(errno)));
-         }
-+#else
-+        if (parent_death and setenv(EV_PARENT_DEATH_CHANNEL, parent_death->c_str(), 1) != 0) {
-+            handle.send_error_and_exit(fmt::format("Syscall setenv() failed ({}), exiting", strerror(errno)));
 +        }
+     });
  #endif
  
-         if (getppid() != parent_pid) {
 diff --git a/lib/everest/framework/tests/CMakeLists.txt b/lib/everest/framework/tests/CMakeLists.txt
 index b4b29b5..7c562a6 100644
 --- a/lib/everest/framework/tests/CMakeLists.txt
