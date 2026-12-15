@@ -1,0 +1,467 @@
+[2026-12-15 15:12:50.096892] [0x00000001] [info]    Manager state transition: Idle -> Initializing
+2026-12-15 15:12:50.141398 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m:   [0;1;35;95m_[0;1;31;91m__[0;1;33;93m__[0;1;32;92m__[0;1;36;96m_[0m      [0;1;31;91m_[0;1;33;93m_[0m                [0;1;36;96m_[0m   
+2026-12-15 15:12:50.141542 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m:  [0;1;31;91m|[0m  [0;1;33;93m_[0;1;32;92m__[0;1;36;96m_\[0m [0;1;34;94m\[0m    [0;1;33;93m/[0m [0;1;32;92m/[0m               [0;1;34;94m|[0m [0;1;35;95m|[0m
+2026-12-15 15:12:50.141606 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m:  [0;1;33;93m|[0m [0;1;32;92m|_[0;1;36;96m_[0m   [0;1;35;95m\[0m [0;1;31;91m\[0m  [0;1;33;93m/[0m [0;1;32;92m/[0;1;36;96m__[0m [0;1;34;94m_[0m [0;1;35;95m_[0;1;31;91m_[0m [0;1;33;93m__[0;1;32;92m_[0m  [0;1;36;96m_[0;1;34;94m__[0;1;35;95m|[0m [0;1;31;91m|_[0m
+2026-12-15 15:12:50.141732 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m:  [0;1;32;92m|[0m  [0;1;36;96m_[0;1;34;94m_|[0m   [0;1;31;91m\[0m [0;1;33;93m\[0;1;32;92m/[0m [0;1;36;96m/[0m [0;1;34;94m_[0m [0;1;35;95m\[0m [0;1;31;91m'_[0;1;33;93m_/[0m [0;1;32;92m_[0m [0;1;36;96m\[0;1;34;94m/[0m [0;1;35;95m__[0;1;31;91m|[0m [0;1;33;93m__[0;1;32;92m|[0m
+2026-12-15 15:12:50.141829 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m:  [0;1;36;96m|[0m [0;1;34;94m|_[0;1;35;95m__[0;1;31;91m_[0m   [0;1;32;92m\[0m  [0;1;36;96m/[0m  [0;1;35;95m__[0;1;31;91m/[0m [0;1;33;93m|[0m [0;1;32;92m|[0m  [0;1;36;96m_[0;1;34;94m_/[0;1;35;95m\_[0;1;31;91m_[0m [0;1;33;93m\[0m [0;1;32;92m|_[0m
+2026-12-15 15:12:50.141909 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m:  [0;1;34;94m|_[0;1;35;95m__[0;1;31;91m__[0;1;33;93m_|[0m   [0;1;36;96m\[0;1;34;94m/[0m [0;1;35;95m\_[0;1;31;91m__[0;1;33;93m|_[0;1;32;92m|[0m  [0;1;36;96m\[0;1;34;94m__[0;1;35;95m_|[0;1;31;91m|_[0;1;33;93m__[0;1;32;92m/\[0;1;36;96m__[0;1;34;94m|[0m
+2026-12-15 15:12:50.142028 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: 
+2026-12-15 15:12:50.142109 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: everest-framework 0.26.0-dev 2026.10.1-34-g0209bed
+2026-12-15 15:12:50.142190 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: everest-core 2026.10.1-dev 2026.10.1-28-g137f456
+2026-12-15 15:12:50.142279 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: 
+2026-12-15 15:12:50.142381 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Using MQTT broker localhost:1883
+2026-12-15 15:12:50.142468 [[1;33mWARN[0m] [1;32m904740881      [0m [1;36mint Manager::run()[0m [1;30m:[0m[1;32m[0m: The 'settings' block in the config is deprecated; move it into a settings file and pass it with --settings
+2026-12-15 15:12:50.146573 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Migration files to apply:
+2026-12-15 15:12:50.146692 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Migration file [up] version 1, path: /data/var/tmp/sil-dist/share/everest/migrations/1_up-initial.sql
+2026-12-15 15:12:50.146760 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Migration file [up] version 2, path: /data/var/tmp/sil-dist/share/everest/migrations/2_up-forward-exceptions.sql
+2026-12-15 15:12:50.146821 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Migration file [up] version 3, path: /data/var/tmp/sil-dist/share/everest/migrations/3_up-access_config.sql
+2026-12-15 15:12:50.146879 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Migration file [up] version 4, path: /data/var/tmp/sil-dist/share/everest/migrations/4_up-multi_config.sql
+2026-12-15 15:12:50.160802 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Database not initialized, seeding from YAML config file: "/data/var/tmp/sil/dr2/config.yaml"
+2026-12-15 15:12:50.178273 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Loading config file at: /data/var/tmp/sil/dr2/config.yaml
+2026-12-15 15:12:50.304363 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module configs written to database successfully
+2026-12-15 15:12:50.317896 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Loading module configs from pre-loaded database configuration
+2026-12-15 15:12:50.415836 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Loading module configs from pre-loaded database configuration
+2026-12-15 15:12:50.507168 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Loading module configs from pre-loaded database configuration
+2026-12-15 15:12:50.585090 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Config loading completed in 85ms
+2026-12-15 15:12:50.585312 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Manager state transition: Initializing -> StartingModules
+2026-12-15 15:12:50.585399 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Starting 20 modules
+2026-12-15 15:12:50.698793 [[1;33mWARN[0m] [1;32mauth           [0m [1;36mint Everest::ModuleLoader::initialize()[0m [1;30m:[0m[1;32m[0m: Child processes of this module will not inherit its Linux capabilities: Linux capabilities are not supported on this platform
+2026-12-15 15:12:50.704189 [[1;33mWARN[0m] [1;32mconnector_1    [0m [1;36mint Everest::ModuleLoader::initialize()[0m [1;30m:[0m[1;32m[0m: Child processes of this module will not inherit its Linux capabilities: Linux capabilities are not supported on this platform
+2026-12-15 15:12:50.747968 [[1;33mWARN[0m] [1;32mconnector_1_pow[0m [1;36mint Everest::ModuleLoader::initialize()[0m [1;30m:[0m[1;32m[0m: Child processes of this module will not inherit its Linux capabilities: Linux capabilities are not supported on this platform
+2026-12-15 15:12:50.859722 [[1;33mWARN[0m] [1;32mconnector_1_sin[0m [1;36mint Everest::ModuleLoader::initialize()[0m [1;30m:[0m[1;32m[0m: Child processes of this module will not inherit its Linux capabilities: Linux capabilities are not supported on this platform
+2026-12-15 15:12:50.941193 [[1;33mWARN[0m] [1;32mconnector_2    [0m [1;36mint Everest::ModuleLoader::initialize()[0m [1;30m:[0m[1;32m[0m: Child processes of this module will not inherit its Linux capabilities: Linux capabilities are not supported on this platform2026-12-15 15:12:50.941140 [[1;33mWARN[0m] [1;32mconnector_2_pow[0m [1;36mint Everest::ModuleLoader::initialize()[0m [1;30m:[0m[1;32m[0m: Child processes of this module will not inherit its Linux capabilities: Linux capabilities are not supported on this platform
+
+2026-12-15 15:12:50.947732 [[1;33mWARN[0m] [1;32mconnector_2_sin[0m [1;36mint Everest::ModuleLoader::initialize()[0m [1;30m:[0m[1;32m[0m: Child processes of this module will not inherit its Linux capabilities: Linux capabilities are not supported on this platform
+2026-12-15 15:12:50.999417 [[1;33mWARN[0m] [1;32mconnector_3_pow[0m [1;36mint Everest::ModuleLoader::initialize()[0m [1;30m:[0m[1;32m[0m: Child processes of this module will not inherit its Linux capabilities: Linux capabilities are not supported on this platform
+2026-12-15 15:12:51.007268 [[1;33mWARN[0m] [1;32mconnector_3    [0m [1;36mint Everest::ModuleLoader::initialize()[0m [1;30m:[0m[1;32m[0m: Child processes of this module will not inherit its Linux capabilities: Linux capabilities are not supported on this platform
+2026-12-15 15:12:51.009467 [[1;33mWARN[0m] [1;32mconnector_3_sin[0m [1;36mint Everest::ModuleLoader::initialize()[0m [1;30m:[0m[1;32m[0m: Child processes of this module will not inherit its Linux capabilities: Linux capabilities are not supported on this platform
+2026-12-15 15:12:51.026576 [[1;33mWARN[0m] [1;32mdepot_ready    [0m [1;36mint Everest::ModuleLoader::initialize()[0m [1;30m:[0m[1;32m[0m: Child processes of this module will not inherit its Linux capabilities: Linux capabilities are not supported on this platform
+2026-12-15 15:12:51.054419 [[1;33mWARN[0m] [1;32menergy_manager [0m [1;36mint Everest::ModuleLoader::initialize()[0m [1;30m:[0m[1;32m[0m: Child processes of this module will not inherit its Linux capabilities: Linux capabilities are not supported on this platform
+2026-12-15 15:12:51.070574 [[1;33mWARN[0m] [1;32mev_manager_1   [0m [1;36mint Everest::ModuleLoader::initialize()[0m [1;30m:[0m[1;32m[0m: Child processes of this module will not inherit its Linux capabilities: Linux capabilities are not supported on this platform
+2026-12-15 15:12:51.085365 [[1;33mWARN[0m] [1;32mev_manager_2   [0m [1;36mint Everest::ModuleLoader::initialize()[0m [1;30m:[0m[1;32m[0m: Child processes of this module will not inherit its Linux capabilities: Linux capabilities are not supported on this platform
+2026-12-15 15:12:51.090428 [[1;33mWARN[0m] [1;32mev_manager_3   [0m [1;36mint Everest::ModuleLoader::initialize()[0m [1;30m:[0m[1;32m[0m: Child processes of this module will not inherit its Linux capabilities: Linux capabilities are not supported on this platform
+2026-12-15 15:12:51.097420 [[1;33mWARN[0m] [1;32mgrid_connection[0m [1;36mint Everest::ModuleLoader::initialize()[0m [1;30m:[0m[1;32m[0m: Child processes of this module will not inherit its Linux capabilities: Linux capabilities are not supported on this platform
+2026-12-15 15:12:51.108339 [[1;33mWARN[0m] [1;32mtoken_provider_[0m [1;36mint Everest::ModuleLoader::initialize()[0m [1;30m:[0m[1;32m[0m: Child processes of this module will not inherit its Linux capabilities: Linux capabilities are not supported on this platform
+2026-12-15 15:12:51.119321 [[1;33mWARN[0m] [1;32mtoken_provider_[0m [1;36mint Everest::ModuleLoader::initialize()[0m [1;30m:[0m[1;32m[0m: Child processes of this module will not inherit its Linux capabilities: Linux capabilities are not supported on this platform
+2026-12-15 15:12:51.133302 [[1;33mWARN[0m] [1;32mtoken_provider_[0m [1;36mint Everest::ModuleLoader::initialize()[0m [1;30m:[0m[1;32m[0m: Child processes of this module will not inherit its Linux capabilities: Linux capabilities are not supported on this platform
+2026-12-15 15:12:51.140710 [[1;33mWARN[0m] [1;32mtoken_validator[0m [1;36mint Everest::ModuleLoader::initialize()[0m [1;30m:[0m[1;32m[0m: Child processes of this module will not inherit its Linux capabilities: Linux capabilities are not supported on this platform
+2026-12-15 15:12:52.969478 [[1;37mINFO[0m] [1;32mauth:Auth      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34mauth[0m initialized [1987ms]
+2026-12-15 15:12:53.006837 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34mconnector_1[0m initialized [1999ms]
+2026-12-15 15:12:53.275130 [[1;37mINFO[0m] [1;32mconnector_1_pow[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34mconnector_1_powerpath[0m initialized [1989ms]
+2026-12-15 15:12:53.614089 [[1;37mINFO[0m] [1;32mconnector_1_sin[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34mconnector_1_sink[0m initialized [1960ms]
+2026-12-15 15:12:53.873588 [[1;37mINFO[0m] [1;32mconnector_2_pow[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34mconnector_2_powerpath[0m initialized [1956ms]
+2026-12-15 15:12:53.919569 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34mconnector_2[0m initialized [2005ms]
+2026-12-15 15:12:53.936579 [[1;37mINFO[0m] [1;32mconnector_2_sin[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34mconnector_2_sink[0m initialized [2005ms]
+2026-12-15 15:12:53.962773 [[1;37mINFO[0m] [1;32mconnector_3_pow[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34mconnector_3_powerpath[0m initialized [1988ms]
+2026-12-15 15:12:53.995489 [[1;37mINFO[0m] [1;32mconnector_3_sin[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34mconnector_3_sink[0m initialized [2009ms]
+2026-12-15 15:12:54.001839 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34mconnector_3[0m initialized [2018ms]
+2026-12-15 15:12:54.021576 [[1;37mINFO[0m] [1;32menergy_manager:[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34menergy_manager[0m initialized [2006ms]
+2026-12-15 15:12:54.023319 [[1;37mINFO[0m] [1;32mev_manager_1:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34mev_manager_1[0m initialized [1998ms]
+2026-12-15 15:12:54.028914 [[1;37mINFO[0m] [1;32mdepot_ready:Dep[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34mdepot_ready[0m initialized [2031ms]
+2026-12-15 15:12:54.078981 [[1;37mINFO[0m] [1;32mev_manager_2:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34mev_manager_2[0m initialized [2046ms]
+2026-12-15 15:12:54.079517 [[1;37mINFO[0m] [1;32mev_manager_3:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34mev_manager_3[0m initialized [2044ms]
+2026-12-15 15:12:54.082593 [[1;37mINFO[0m] [1;32mgrid_connection[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34mgrid_connection_point[0m initialized [2045ms]
+2026-12-15 15:12:54.086485 [[1;37mINFO[0m] [1;32mtoken_provider_[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34mtoken_provider_3[0m initialized [2044ms]
+2026-12-15 15:12:54.090769 [[1;37mINFO[0m] [1;32mtoken_provider_[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34mtoken_provider_2[0m initialized [2051ms]
+2026-12-15 15:12:54.091063 [[1;37mINFO[0m] [1;32mtoken_provider_[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34mtoken_provider_1[0m initialized [2052ms]
+2026-12-15 15:12:54.094851 [[1;37mINFO[0m] [1;32mtoken_validator[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34mtoken_validator[0m initialized [2051ms]
+2026-12-15 15:12:54.140085 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Clearing retained topics published by manager during startup
+2026-12-15 15:12:54.141158 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1m[32m🚙🚙🚙 All modules are initialized. EVerest up and running [3555ms] 🚙🚙🚙[0m
+2026-12-15 15:12:54.141422 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Manager state transition: StartingModules -> Running
+2026-12-15 15:12:54.244702 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Cleaning up any other transaction on start up
+2026-12-15 15:12:54.245479 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Cleaning up any other transaction on start up
+2026-12-15 15:12:54.246199 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Cleaning up any other transaction on start up
+2026-12-15 15:12:54.341247 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1m[32m🌀🌀🌀 Ready to start charging 🌀🌀🌀[0m
+2026-12-15 15:12:54.378356 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1m[32m🌀🌀🌀 Ready to start charging 🌀🌀🌀[0m
+2026-12-15 15:12:54.379020 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1m[32m🌀🌀🌀 Ready to start charging 🌀🌀🌀[0m
+2026-12-15 15:12:54.525110 [[1;37mINFO[0m] [1;32mev_manager_1:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Simulation waiting on: sleep
+2026-12-15 15:12:54.525416 [[1;37mINFO[0m] [1;32mev_manager_1:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: <<< UNPLUGGED: resetting the vehicle - CP state A (resistor released), power off, SLAC unmatched, charging stopped
+2026-12-15 15:12:54.562122 [[1;33mWARN[0m] [1;32mauth:Auth      [0m [1;36mvoid module::ReservationHandler::load_reservations()[0m [1;30m:[0m[1;32m[0m: Can not load reservations because no storage was configured.
+2026-12-15 15:12:54.581279 [[1;37mINFO[0m] [1;32mev_manager_3:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Simulation waiting on: sleep2026-12-15 15:12:54.581280 [[1;37mINFO[0m] [1;32mev_manager_2:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Simulation waiting on: sleep
+
+2026-12-15 15:12:54.581701 [[1;37mINFO[0m] [1;32mev_manager_3:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: <<< UNPLUGGED: resetting the vehicle - CP state A (resistor released), power off, SLAC unmatched, charging stopped2026-12-15 15:12:54.581732 [[1;37mINFO[0m] [1;32mev_manager_2:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: <<< UNPLUGGED: resetting the vehicle - CP state A (resistor released), power off, SLAC unmatched, charging stopped
+
+2026-12-15 15:12:54.615266 [[1;37mINFO[0m] [1;32mev_manager_1:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Vehicle reset complete - ready for the next plug-in
+2026-12-15 15:12:54.615402 [[1;37mINFO[0m] [1;32mev_manager_1:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: CP measured at the vehicle inlet: Disconnected -> A
+2026-12-15 15:12:54.712276 [[1;37mINFO[0m] [1;32mev_manager_2:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Vehicle reset complete - ready for the next plug-in
+2026-12-15 15:12:54.712425 [[1;37mINFO[0m] [1;32mev_manager_2:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: CP measured at the vehicle inlet: Disconnected -> A
+2026-12-15 15:12:54.717960 [[1;37mINFO[0m] [1;32mev_manager_3:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Vehicle reset complete - ready for the next plug-in
+2026-12-15 15:12:54.718060 [[1;37mINFO[0m] [1;32mev_manager_3:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: CP measured at the vehicle inlet: Disconnected -> A
+2026-12-15 15:13:54.857698 [[1;37mINFO[0m] [1;32mev_manager_1:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Simulation waiting on: iec_wait_pwr_ready
+2026-12-15 15:13:54.949398 [[1;37mINFO[0m] [1;32mev_manager_1:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: CP measured at the vehicle inlet: A -> B
+2026-12-15 15:13:55.335971 [[1;37mINFO[0m] [1;32mconnector_1_pow[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Lock connector
+2026-12-15 15:13:56.395725 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: SYS  Session logging started.
+2026-12-15 15:13:56.396299 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Session Started: EVConnected[1;0m
+2026-12-15 15:13:56.402188 [[1;37mINFO[0m] [1;32mauth:Auth      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Plug In event for evse#1, starting auth
+2026-12-15 15:13:56.402467 [[1;37mINFO[0m] [1;32mtoken_provider_[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Publishing new dummy token: {
+    "authorization_type": "RFID",
+    "connectors": [
+        1
+    ],
+    "id_token": {
+        "type": "ISO14443",
+        "value": "[redacted] hash: 2EF921B8E2019C81"
+    },
+    "parent_id_token": {
+        "type": "ISO14443",
+        "value": "[redacted] hash: 2EF921B8E2019C81"
+    }
+}
+2026-12-15 15:13:56.406228 [[1;37mINFO[0m] [1;32mauth:Auth      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Received new token: {
+    "authorization_type": "RFID",
+    "connectors": [
+        1
+    ],
+    "id_token": {
+        "type": "ISO14443",
+        "value": "[redacted] hash: 2EF921B8E2019C81"
+    },
+    "parent_id_token": {
+        "type": "ISO14443",
+        "value": "[redacted] hash: 2EF921B8E2019C81"
+    }
+}
+2026-12-15 15:13:56.450949 [[1;37mINFO[0m] [1;32mtoken_validator[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Got validation request for token: [redacted] hash: 2EF921B8E2019C81
+2026-12-15 15:13:56.701790 [[1;37mINFO[0m] [1;32mtoken_validator[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Returning validation status: Accepted
+2026-12-15 15:13:56.705990 [[1;37mINFO[0m] [1;32mauth:Auth      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Providing authorization to evse#1
+2026-12-15 15:13:56.794491 [[1;37mINFO[0m] [1;32mauth:Auth      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Result for token: [redacted] hash: 2EF921B8E2019C81: USED_TO_START_TRANSACTION
+2026-12-15 15:13:56.800870 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC EIM Authorization received[1;0m
+2026-12-15 15:13:56.848705 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Transaction Started (0 kWh)[1;0m
+2026-12-15 15:13:56.849256 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC AC mode, HLC disabled. We are in X1 so we can go directly to nominal PWM.[1;0m
+2026-12-15 15:13:56.849580 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Charger state: Wait for Auth->PrepareCharging[1;0m
+2026-12-15 15:13:56.850082 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM Off[1;0m
+2026-12-15 15:13:57.706850 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (14.5%) took 0 ms[1;0m
+2026-12-15 15:13:57.962014 [[1;37mINFO[0m] [1;32mev_manager_1:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Simulation waiting on: sleep
+2026-12-15 15:13:59.055036 [[1;37mINFO[0m] [1;32mev_manager_1:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Simulation waiting on: sleep
+2026-12-15 15:13:59.148031 [[1;37mINFO[0m] [1;32mev_manager_1:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: CP measured at the vehicle inlet: B -> C
+2026-12-15 15:13:59.323813 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m:                                     [1;33mCAR IEC Event CarRequestedPower[1;0m
+2026-12-15 15:13:59.324132 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Charger state: PrepareCharging->Charging[1;0m
+2026-12-15 15:13:59.324799 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: IEC allow_power_on requested: true (reason FullPowerCharging)
+2026-12-15 15:13:59.324936 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: IEC allow_power_on forwarded to BSP: true
+2026-12-15 15:13:59.590398 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Event PowerOn[1;0m
+2026-12-15 15:14:55.313706 [[1;37mINFO[0m] [1;32mev_manager_2:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Simulation waiting on: iec_wait_pwr_ready
+2026-12-15 15:14:55.406861 [[1;37mINFO[0m] [1;32mev_manager_2:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: CP measured at the vehicle inlet: A -> B
+2026-12-15 15:14:55.728727 [[1;37mINFO[0m] [1;32mconnector_2_pow[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Lock connector
+2026-12-15 15:14:55.781652 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: SYS  Session logging started.
+2026-12-15 15:14:55.782220 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Session Started: EVConnected[1;0m
+2026-12-15 15:14:55.785016 [[1;37mINFO[0m] [1;32mauth:Auth      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Plug In event for evse#2, starting auth
+2026-12-15 15:14:55.785816 [[1;37mINFO[0m] [1;32mtoken_provider_[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Publishing new dummy token: {
+    "authorization_type": "RFID",
+    "connectors": [
+        2
+    ],
+    "id_token": {
+        "type": "ISO14443",
+        "value": "[redacted] hash: 83D2B968280AAF91"
+    },
+    "parent_id_token": {
+        "type": "ISO14443",
+        "value": "[redacted] hash: 83D2B968280AAF91"
+    }
+}
+2026-12-15 15:14:55.788344 [[1;37mINFO[0m] [1;32mauth:Auth      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Received new token: {
+    "authorization_type": "RFID",
+    "connectors": [
+        2
+    ],
+    "id_token": {
+        "type": "ISO14443",
+        "value": "[redacted] hash: 83D2B968280AAF91"
+    },
+    "parent_id_token": {
+        "type": "ISO14443",
+        "value": "[redacted] hash: 83D2B968280AAF91"
+    }
+}
+2026-12-15 15:14:55.792077 [[1;37mINFO[0m] [1;32mtoken_validator[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Got validation request for token: [redacted] hash: 83D2B968280AAF91
+2026-12-15 15:14:56.042727 [[1;37mINFO[0m] [1;32mtoken_validator[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Returning validation status: Accepted
+2026-12-15 15:14:56.045740 [[1;37mINFO[0m] [1;32mauth:Auth      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Providing authorization to evse#2
+2026-12-15 15:14:56.085773 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC EIM Authorization received[1;0m
+2026-12-15 15:14:56.093868 [[1;37mINFO[0m] [1;32mauth:Auth      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Result for token: [redacted] hash: 83D2B968280AAF91: USED_TO_START_TRANSACTION
+2026-12-15 15:14:56.176069 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Transaction Started (0 kWh)[1;0m
+2026-12-15 15:14:56.176924 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC AC mode, HLC disabled. We are in X1 so we can go directly to nominal PWM.[1;0m
+2026-12-15 15:14:56.177313 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Charger state: Wait for Auth->PrepareCharging[1;0m
+2026-12-15 15:14:56.177782 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM Off[1;0m
+2026-12-15 15:14:57.882745 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (14.5%) took 0 ms[1;0m
+2026-12-15 15:14:58.167721 [[1;37mINFO[0m] [1;32mev_manager_2:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Simulation waiting on: sleep
+2026-12-15 15:14:59.262324 [[1;37mINFO[0m] [1;32mev_manager_2:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Simulation waiting on: sleep
+2026-12-15 15:14:59.352138 [[1;37mINFO[0m] [1;32mev_manager_2:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: CP measured at the vehicle inlet: B -> C
+2026-12-15 15:14:59.715710 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m:                                     [1;33mCAR IEC Event CarRequestedPower[1;0m
+2026-12-15 15:14:59.716020 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Charger state: PrepareCharging->Charging[1;0m
+2026-12-15 15:14:59.716438 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: IEC allow_power_on requested: true (reason FullPowerCharging)
+2026-12-15 15:14:59.716533 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: IEC allow_power_on forwarded to BSP: true
+2026-12-15 15:14:59.978436 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Event PowerOn[1;0m
+2026-12-15 15:15:53.006776 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: HLC charging not active
+2026-12-15 15:15:53.007541 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Charger state: Charging->StoppingCharging[1;0m
+2026-12-15 15:15:53.008101 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM Off[1;0m
+2026-12-15 15:15:53.199676 [[1;37mINFO[0m] [1;32mev_manager_1:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: CP measured at the vehicle inlet: C -> B
+2026-12-15 15:15:53.581578 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: IEC allow_power_on forwarded to BSP: false
+2026-12-15 15:15:54.055950 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m:                                     [1;33mCAR IEC Event CarRequestedStopPower[1;0m
+2026-12-15 15:15:54.056436 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Event PowerOff[1;0m
+2026-12-15 15:15:54.056722 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Charger state: StoppingCharging->EVSE Paused[1;0m
+2026-12-15 15:15:54.057012 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM Off[1;0m
+2026-12-15 15:15:54.319835 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: HLC charging not active
+2026-12-15 15:15:54.320034 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Charger state: Charging->StoppingCharging[1;0m
+2026-12-15 15:15:54.320594 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM Off[1;0m
+2026-12-15 15:15:54.922667 [[1;37mINFO[0m] [1;32mev_manager_2:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: CP measured at the vehicle inlet: C -> B
+2026-12-15 15:15:55.344295 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: IEC allow_power_on forwarded to BSP: false
+2026-12-15 15:15:55.553706 [[1;37mINFO[0m] [1;32mev_manager_3:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Simulation waiting on: iec_wait_pwr_ready
+2026-12-15 15:15:55.673495 [[1;37mINFO[0m] [1;32mev_manager_3:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: CP measured at the vehicle inlet: A -> B
+2026-12-15 15:15:55.904326 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m:                                     [1;33mCAR IEC Event CarRequestedStopPower[1;0m
+2026-12-15 15:15:55.905016 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Event PowerOff[1;0m
+2026-12-15 15:15:55.905888 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Charger state: StoppingCharging->EVSE Paused[1;0m
+2026-12-15 15:15:55.906820 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM Off[1;0m
+2026-12-15 15:15:55.944773 [[1;37mINFO[0m] [1;32mconnector_3_pow[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Lock connector
+2026-12-15 15:15:56.016166 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: SYS  Session logging started.
+2026-12-15 15:15:56.017824 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Session Started: EVConnected[1;0m
+2026-12-15 15:15:56.021050 [[1;37mINFO[0m] [1;32mauth:Auth      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Plug In event for evse#3, starting auth
+2026-12-15 15:15:56.021868 [[1;37mINFO[0m] [1;32mtoken_provider_[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Publishing new dummy token: {
+    "authorization_type": "RFID",
+    "connectors": [
+        3
+    ],
+    "id_token": {
+        "type": "ISO14443",
+        "value": "[redacted] hash: CAE678FE74323D11"
+    },
+    "parent_id_token": {
+        "type": "ISO14443",
+        "value": "[redacted] hash: CAE678FE74323D11"
+    }
+}
+2026-12-15 15:15:56.024651 [[1;37mINFO[0m] [1;32mauth:Auth      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Received new token: {
+    "authorization_type": "RFID",
+    "connectors": [
+        3
+    ],
+    "id_token": {
+        "type": "ISO14443",
+        "value": "[redacted] hash: CAE678FE74323D11"
+    },
+    "parent_id_token": {
+        "type": "ISO14443",
+        "value": "[redacted] hash: CAE678FE74323D11"
+    }
+}
+2026-12-15 15:15:56.027323 [[1;37mINFO[0m] [1;32mtoken_validator[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Got validation request for token: [redacted] hash: CAE678FE74323D11
+2026-12-15 15:15:56.277687 [[1;37mINFO[0m] [1;32mtoken_validator[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Returning validation status: Accepted
+2026-12-15 15:15:56.282233 [[1;37mINFO[0m] [1;32mauth:Auth      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Providing authorization to evse#3
+2026-12-15 15:15:56.372365 [[1;37mINFO[0m] [1;32mauth:Auth      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Result for token: [redacted] hash: CAE678FE74323D11: USED_TO_START_TRANSACTION
+2026-12-15 15:15:56.421743 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC EIM Authorization received[1;0m
+2026-12-15 15:15:56.468169 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Transaction Started (0 kWh)[1;0m
+2026-12-15 15:15:56.469144 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC AC mode, HLC disabled. We are in X1 so we can go directly to nominal PWM.[1;0m
+2026-12-15 15:15:56.469513 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Charger state: Wait for Auth->PrepareCharging[1;0m
+2026-12-15 15:15:56.469964 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM Off[1;0m
+2026-12-15 15:15:58.030755 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (10.9%) took 0 ms[1;0m
+2026-12-15 15:15:58.183982 [[1;37mINFO[0m] [1;32mev_manager_3:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Simulation waiting on: sleep
+2026-12-15 15:15:59.277127 [[1;37mINFO[0m] [1;32mev_manager_3:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Simulation waiting on: sleep
+2026-12-15 15:15:59.369320 [[1;37mINFO[0m] [1;32mev_manager_3:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: CP measured at the vehicle inlet: B -> C
+2026-12-15 15:15:59.369713 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (10.9%) took 0 ms[1;0m
+2026-12-15 15:15:59.617713 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m:                                     [1;33mCAR IEC Event CarRequestedPower[1;0m
+2026-12-15 15:15:59.618227 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Charger state: PrepareCharging->Charging[1;0m
+2026-12-15 15:15:59.618995 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: IEC allow_power_on requested: true (reason FullPowerCharging)
+2026-12-15 15:15:59.619107 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: IEC allow_power_on forwarded to BSP: true
+2026-12-15 15:15:59.885038 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Event PowerOn[1;0m
+2026-12-15 15:16:04.432039 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (11.1%) took 0 ms[1;0m
+2026-12-15 15:16:09.468734 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (11.1%) took 0 ms[1;0m
+2026-12-15 15:16:14.506001 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (11.1%) took 0 ms[1;0m
+2026-12-15 15:16:19.550762 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (11.2%) took 0 ms[1;0m
+2026-12-15 15:16:24.646176 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (11.1%) took 0 ms[1;0m
+2026-12-15 15:16:29.745054 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (11.1%) took 0 ms[1;0m
+2026-12-15 15:16:34.843858 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (11.2%) took 0 ms[1;0m
+2026-12-15 15:16:39.942897 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (11.1%) took 0 ms[1;0m
+2026-12-15 15:16:45.042160 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (11.2%) took 0 ms[1;0m
+2026-12-15 15:16:50.144887 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (11.2%) took 0 ms[1;0m
+2026-12-15 15:16:55.244801 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (11.1%) took 0 ms[1;0m
+2026-12-15 15:17:00.344796 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (11.2%) took 0 ms[1;0m
+2026-12-15 15:17:05.346801 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (11.3%) took 0 ms[1;0m
+2026-12-15 15:17:10.383693 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (11.1%) took 0 ms[1;0m
+2026-12-15 15:17:15.477796 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (11.1%) took 0 ms[1;0m
+2026-12-15 15:17:20.574764 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (11.2%) took 0 ms[1;0m
+2026-12-15 15:17:25.670955 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (11.2%) took 0 ms[1;0m
+2026-12-15 15:17:30.710756 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (11.3%) took 0 ms[1;0m
+2026-12-15 15:17:35.806797 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (11.2%) took 0 ms[1;0m
+2026-12-15 15:17:40.909508 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (11.2%) took 0 ms[1;0m
+2026-12-15 15:17:45.917885 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (11.3%) took 0 ms[1;0m
+2026-12-15 15:17:51.014828 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (11.4%) took 0 ms[1;0m
+2026-12-15 15:17:56.113910 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (11.4%) took 0 ms[1;0m
+2026-12-15 15:18:01.213765 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (11.2%) took 0 ms[1;0m
+2026-12-15 15:18:06.309778 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (11.3%) took 0 ms[1;0m
+2026-12-15 15:18:11.408734 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (11.5%) took 0 ms[1;0m
+2026-12-15 15:18:16.505824 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (11.3%) took 0 ms[1;0m
+2026-12-15 15:18:21.572689 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (11.2%) took 0 ms[1;0m
+2026-12-15 15:18:26.679986 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (11.8%) took 0 ms[1;0m
+2026-12-15 15:18:31.777853 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (11.6%) took 0 ms[1;0m
+2026-12-15 15:18:36.876768 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: HLC charging not active
+2026-12-15 15:18:36.877104 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Charger state: Charging->StoppingCharging[1;0m
+2026-12-15 15:18:36.877731 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM Off[1;0m
+2026-12-15 15:18:37.315696 [[1;37mINFO[0m] [1;32mev_manager_3:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: CP measured at the vehicle inlet: C -> B
+2026-12-15 15:18:37.656779 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: IEC allow_power_on forwarded to BSP: false
+2026-12-15 15:18:38.036820 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m:                                     [1;33mCAR IEC Event CarRequestedStopPower[1;0m
+2026-12-15 15:18:38.037046 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Event PowerOff[1;0m
+2026-12-15 15:18:38.037287 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Charger state: StoppingCharging->EVSE Paused[1;0m
+2026-12-15 15:18:38.037504 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM Off[1;0m
+2026-12-15 15:18:44.419719 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Charger state: EVSE Paused->PrepareCharging[1;0m
+2026-12-15 15:18:44.421307 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (10.4%) took 0 ms[1;0m
+2026-12-15 15:18:45.024982 [[1;37mINFO[0m] [1;32mev_manager_2:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: CP measured at the vehicle inlet: B -> C
+2026-12-15 15:18:45.206744 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m:                                     [1;33mCAR IEC Event CarRequestedPower[1;0m
+2026-12-15 15:18:45.207053 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Charger state: PrepareCharging->Charging[1;0m
+2026-12-15 15:18:45.207678 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: IEC allow_power_on requested: true (reason FullPowerCharging)
+2026-12-15 15:18:45.207812 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: IEC allow_power_on forwarded to BSP: true
+2026-12-15 15:18:45.471509 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Event PowerOn[1;0m
+2026-12-15 15:18:47.049733 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Charger state: EVSE Paused->PrepareCharging[1;0m
+2026-12-15 15:18:47.050189 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (14.5%) took 0 ms[1;0m
+2026-12-15 15:18:47.188756 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: HLC charging not active
+2026-12-15 15:18:47.189123 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Charger state: Charging->StoppingCharging[1;0m
+2026-12-15 15:18:47.189733 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM Off[1;0m
+2026-12-15 15:18:47.379820 [[1;37mINFO[0m] [1;32mev_manager_2:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: CP measured at the vehicle inlet: C -> B
+2026-12-15 15:18:47.534418 [[1;37mINFO[0m] [1;32mev_manager_1:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: CP measured at the vehicle inlet: B -> C
+2026-12-15 15:18:47.724749 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m:                                     [1;33mCAR IEC Event CarRequestedPower[1;0m
+2026-12-15 15:18:47.725119 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Charger state: PrepareCharging->Charging[1;0m
+2026-12-15 15:18:47.726051 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: IEC allow_power_on requested: true (reason FullPowerCharging)
+2026-12-15 15:18:47.726253 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: IEC allow_power_on forwarded to BSP: true
+2026-12-15 15:18:47.727078 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: IEC allow_power_on forwarded to BSP: false
+2026-12-15 15:18:47.784042 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m:                                     [1;33mCAR IEC Event CarRequestedStopPower[1;0m
+2026-12-15 15:18:47.784455 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Event PowerOff[1;0m
+2026-12-15 15:18:47.784746 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Charger state: StoppingCharging->EVSE Paused[1;0m
+2026-12-15 15:18:47.785055 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM Off[1;0m
+2026-12-15 15:18:47.998038 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Event PowerOn[1;0m
+2026-12-15 15:18:53.758279 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (10.4%) took 0 ms[1;0m
+2026-12-15 15:18:53.939141 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Charger state: EVSE Paused->PrepareCharging[1;0m
+2026-12-15 15:18:53.940671 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (14.5%) took 0 ms[1;0m
+2026-12-15 15:18:53.959183 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Soft overcurrent event (L1:8.627929, L2:8.627929, L3:8.627929, limit 7.3907247), starting timer.[1;0m
+2026-12-15 15:18:54.399780 [[1;37mINFO[0m] [1;32mev_manager_2:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: CP measured at the vehicle inlet: B -> C
+2026-12-15 15:18:54.548236 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m:                                     [1;33mCAR IEC Event CarRequestedPower[1;0m
+2026-12-15 15:18:54.548390 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Charger state: PrepareCharging->Charging[1;0m
+2026-12-15 15:18:54.548753 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: IEC allow_power_on requested: true (reason FullPowerCharging)
+2026-12-15 15:18:54.548841 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: IEC allow_power_on forwarded to BSP: true
+2026-12-15 15:18:54.789902 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Event PowerOn[1;0m
+2026-12-15 15:18:58.814730 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (10.4%) took 0 ms[1;0m
+2026-12-15 15:19:03.911780 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (10.4%) took 0 ms[1;0m
+2026-12-15 15:19:08.920297 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (10.4%) took 0 ms[1;0m
+2026-12-15 15:19:13.923000 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (10.5%) took 0 ms[1;0m
+2026-12-15 15:19:19.021289 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (10.5%) took 0 ms[1;0m
+2026-12-15 15:19:24.059764 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (10.4%) took 0 ms[1;0m
+2026-12-15 15:19:29.154955 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (10.5%) took 0 ms[1;0m
+2026-12-15 15:19:32.554802 [[1;37mINFO[0m] [1;32mev_manager_3:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: <<< UNPLUGGED: resetting the vehicle - CP state A (resistor released), power off, SLAC unmatched, charging stopped
+2026-12-15 15:19:32.648515 [[1;37mINFO[0m] [1;32mev_manager_3:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Vehicle reset complete - ready for the next plug-in
+2026-12-15 15:19:32.648721 [[1;37mINFO[0m] [1;32mev_manager_3:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: CP measured at the vehicle inlet: B -> A
+2026-12-15 15:19:32.648941 [[1;37mINFO[0m] [1;32mev_manager_3:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Finished simulation. The vehicle keeps its state until a stop or unplug.
+2026-12-15 15:19:33.184789 [[1;37mINFO[0m] [1;32mconnector_3_pow[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Unlock connector
+2026-12-15 15:19:33.187819 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m:                                     [1;33mCAR IEC Event CarUnplugged[1;0m
+2026-12-15 15:19:33.188756 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Stop in ChargingPausedEVSE: [EV unplugged][1;0m
+2026-12-15 15:19:33.188938 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Charger state: EVSE Paused->StoppingCharging[1;0m
+2026-12-15 15:19:33.189228 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM Off[1;0m
+2026-12-15 15:19:33.235711 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Charger state: StoppingCharging->Finished[1;0m
+2026-12-15 15:19:33.368149 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Transaction Finished: EVDisconnected (0.2 kWh)[1;0m
+2026-12-15 15:19:33.368556 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Session Finished[1;0m
+2026-12-15 15:19:33.368732 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: SYS  Session logging stopped.
+2026-12-15 15:19:33.457366 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: All errors cleared
+2026-12-15 15:19:33.457469 [[1;37mINFO[0m] [1;32mconnector_3:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: All errors cleared
+2026-12-15 15:19:34.253097 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (10.5%) took 0 ms[1;0m
+2026-12-15 15:19:39.350778 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (10.6%) took 0 ms[1;0m
+2026-12-15 15:19:44.390691 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (10.4%) took 0 ms[1;0m
+2026-12-15 15:19:49.427692 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (10.5%) took 0 ms[1;0m
+2026-12-15 15:19:54.461727 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (10.6%) took 0 ms[1;0m
+2026-12-15 15:19:59.497796 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (10.5%) took 0 ms[1;0m
+2026-12-15 15:20:04.534751 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (10.9%) took 0 ms[1;0m
+2026-12-15 15:20:09.571899 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (10.9%) took 0 ms[1;0m
+2026-12-15 15:20:14.668714 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (10.8%) took 0 ms[1;0m
+2026-12-15 15:20:19.765030 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM On (10.0%) took 0 ms[1;0m
+2026-12-15 15:20:23.247807 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: HLC charging not active
+2026-12-15 15:20:23.248754 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Charger state: Charging->StoppingCharging[1;0m
+2026-12-15 15:20:23.249356 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM Off[1;0m
+2026-12-15 15:20:23.388884 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: HLC charging not active
+2026-12-15 15:20:23.389014 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Charger state: Charging->StoppingCharging[1;0m
+2026-12-15 15:20:23.389376 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM Off[1;0m
+2026-12-15 15:20:23.599674 [[1;37mINFO[0m] [1;32mev_manager_1:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: CP measured at the vehicle inlet: C -> B
+2026-12-15 15:20:23.856963 [[1;37mINFO[0m] [1;32mev_manager_2:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: CP measured at the vehicle inlet: C -> B
+2026-12-15 15:20:23.871766 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: IEC allow_power_on forwarded to BSP: false
+2026-12-15 15:20:24.130150 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: IEC allow_power_on forwarded to BSP: false
+2026-12-15 15:20:24.341407 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m:                                     [1;33mCAR IEC Event CarRequestedStopPower[1;0m
+2026-12-15 15:20:24.341995 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Event PowerOff[1;0m
+2026-12-15 15:20:24.342289 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Charger state: StoppingCharging->EVSE Paused[1;0m
+2026-12-15 15:20:24.342602 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM Off[1;0m
+2026-12-15 15:20:24.479411 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m:                                     [1;33mCAR IEC Event CarRequestedStopPower[1;0m
+2026-12-15 15:20:24.480076 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Event PowerOff[1;0m
+2026-12-15 15:20:24.480344 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Charger state: StoppingCharging->EVSE Paused[1;0m
+2026-12-15 15:20:24.480770 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM Off[1;0m
+2026-12-15 15:21:00.505770 [[1;37mINFO[0m] [1;32mev_manager_2:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: <<< UNPLUGGED: resetting the vehicle - CP state A (resistor released), power off, SLAC unmatched, charging stopped
+2026-12-15 15:21:00.606823 [[1;37mINFO[0m] [1;32mev_manager_2:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Vehicle reset complete - ready for the next plug-in
+2026-12-15 15:21:00.607157 [[1;37mINFO[0m] [1;32mev_manager_2:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: CP measured at the vehicle inlet: B -> A
+2026-12-15 15:21:00.607563 [[1;37mINFO[0m] [1;32mev_manager_2:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Finished simulation. The vehicle keeps its state until a stop or unplug.
+2026-12-15 15:21:01.001510 [[1;37mINFO[0m] [1;32mconnector_2_pow[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Unlock connector
+2026-12-15 15:21:01.045078 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m:                                     [1;33mCAR IEC Event CarUnplugged[1;0m
+2026-12-15 15:21:01.045569 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Stop in ChargingPausedEVSE: [EV unplugged][1;0m
+2026-12-15 15:21:01.045843 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Charger state: EVSE Paused->StoppingCharging[1;0m
+2026-12-15 15:21:01.046252 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM Off[1;0m
+2026-12-15 15:21:01.138919 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Charger state: StoppingCharging->Finished[1;0m
+2026-12-15 15:21:01.233859 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Transaction Finished: EVDisconnected (0.236 kWh)[1;0m
+2026-12-15 15:21:01.234457 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Session Finished[1;0m
+2026-12-15 15:21:01.234739 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: SYS  Session logging stopped.
+2026-12-15 15:21:01.329796 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: All errors cleared
+2026-12-15 15:21:01.329928 [[1;37mINFO[0m] [1;32mconnector_2:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: All errors cleared
+2026-12-15 15:21:02.002723 [[1;37mINFO[0m] [1;32mev_manager_1:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: <<< UNPLUGGED: resetting the vehicle - CP state A (resistor released), power off, SLAC unmatched, charging stopped
+2026-12-15 15:21:02.100224 [[1;37mINFO[0m] [1;32mev_manager_1:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Vehicle reset complete - ready for the next plug-in
+2026-12-15 15:21:02.100385 [[1;37mINFO[0m] [1;32mev_manager_1:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: CP measured at the vehicle inlet: B -> A
+2026-12-15 15:21:02.100574 [[1;37mINFO[0m] [1;32mev_manager_1:Ev[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Finished simulation. The vehicle keeps its state until a stop or unplug.
+2026-12-15 15:21:02.501988 [[1;37mINFO[0m] [1;32mconnector_1_pow[0m [1;36m[0m [1;30m:[0m[1;32m[0m: Unlock connector
+2026-12-15 15:21:02.515661 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m:                                     [1;33mCAR IEC Event CarUnplugged[1;0m
+2026-12-15 15:21:02.515976 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Stop in ChargingPausedEVSE: [EV unplugged][1;0m
+2026-12-15 15:21:02.516129 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Charger state: EVSE Paused->StoppingCharging[1;0m
+2026-12-15 15:21:02.516379 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Set PWM Off[1;0m
+2026-12-15 15:21:02.647970 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Charger state: StoppingCharging->Finished[1;0m
+2026-12-15 15:21:02.713232 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Transaction Finished: EVDisconnected (0.301 kWh)[1;0m
+2026-12-15 15:21:02.713914 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1;34mEVSE IEC Session Finished[1;0m
+2026-12-15 15:21:02.714137 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: SYS  Session logging stopped.
+2026-12-15 15:21:02.764582 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: All errors cleared
+2026-12-15 15:21:02.764723 [[1;37mINFO[0m] [1;32mconnector_1:Evs[0m [1;36m[0m [1;30m:[0m[1;32m[0m: All errors cleared
+2026-12-15 15:21:06.113349 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: SIGINT/SIGTERM received
+2026-12-15 15:21:06.113499 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Manager state transition: Running -> ShutdownRequested
+2026-12-15 15:21:06.113676 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Shutting down modules...
+2026-12-15 15:21:06.113766 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Manager state transition: ShutdownRequested -> ForceTerminating
+2026-12-15 15:21:06.113862 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Terminating modules (graceful shutdown not enabled)...
+2026-12-15 15:21:06.114283 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: SIGTERM of child: auth (pid: 904765467) [1m[32msucceeded[0m.
+2026-12-15 15:21:06.114376 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: SIGTERM of child: connector_1 (pid: 904765470) [1m[32msucceeded[0m.
+2026-12-15 15:21:06.114454 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: SIGTERM of child: connector_1_powerpath (pid: 904769567) [1m[32msucceeded[0m.
+2026-12-15 15:21:06.114574 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: SIGTERM of child: connector_1_sink (pid: 904773664) [1m[32msucceeded[0m.
+2026-12-15 15:21:06.114732 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: SIGTERM of child: connector_2 (pid: 904777761) [1m[32msucceeded[0m.
+2026-12-15 15:21:06.114989 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: SIGTERM of child: connector_2_powerpath (pid: 904781859) [1m[32msucceeded[0m.
+2026-12-15 15:21:06.115276 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: SIGTERM of child: connector_2_sink (pid: 904785956) [1m[32msucceeded[0m.
+2026-12-15 15:21:06.115736 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: SIGTERM of child: connector_3 (pid: 904790053) [1m[32msucceeded[0m.
+2026-12-15 15:21:06.116080 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: SIGTERM of child: connector_3_powerpath (pid: 904794150) [1m[32msucceeded[0m.
+2026-12-15 15:21:06.116285 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: SIGTERM of child: connector_3_sink (pid: 904798247) [1m[32msucceeded[0m.
+2026-12-15 15:21:06.116515 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: SIGTERM of child: depot_ready (pid: 904802344) [1m[32msucceeded[0m.
+2026-12-15 15:21:06.116804 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: SIGTERM of child: energy_manager (pid: 904806441) [1m[32msucceeded[0m.
+2026-12-15 15:21:06.117000 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: SIGTERM of child: ev_manager_1 (pid: 904810538) [1m[32msucceeded[0m.
+2026-12-15 15:21:06.117225 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: SIGTERM of child: ev_manager_2 (pid: 904814635) [1m[32msucceeded[0m.
+2026-12-15 15:21:06.117416 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: SIGTERM of child: ev_manager_3 (pid: 904818732) [1m[32msucceeded[0m.
+2026-12-15 15:21:06.117565 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: SIGTERM of child: grid_connection_point (pid: 904822829) [1m[32msucceeded[0m.
+2026-12-15 15:21:06.117960 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: SIGTERM of child: token_provider_1 (pid: 904826926) [1m[32msucceeded[0m.
+2026-12-15 15:21:06.118857 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: SIGTERM of child: token_provider_2 (pid: 904839215) [1m[32msucceeded[0m.
+2026-12-15 15:21:06.120134 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: SIGTERM of child: token_provider_3 (pid: 904843312) [1m[32msucceeded[0m.
+2026-12-15 15:21:06.122763 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: SIGTERM of child: token_validator (pid: 904851506) [1m[32msucceeded[0m.
+2026-12-15 15:21:06.124336 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34mauth[0m (pid 904765467) shutdown [10ms] with status: signal=15
+2026-12-15 15:21:06.127779 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34mconnector_1_powerpath[0m (pid 904769567) shutdown [14ms] with status: signal=15
+2026-12-15 15:21:06.129643 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34mconnector_1[0m (pid 904765470) shutdown [16ms] with status: signal=15
+2026-12-15 15:21:06.130243 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34mconnector_2_sink[0m (pid 904785956) shutdown [16ms] with status: signal=15
+2026-12-15 15:21:06.130395 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34mconnector_2_powerpath[0m (pid 904781859) shutdown [16ms] with status: signal=15
+2026-12-15 15:21:06.130866 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34mconnector_1_sink[0m (pid 904773664) shutdown [17ms] with status: signal=15
+2026-12-15 15:21:06.131173 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34mconnector_3[0m (pid 904790053) shutdown [17ms] with status: signal=15
+2026-12-15 15:21:06.131366 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34mconnector_3_powerpath[0m (pid 904794150) shutdown [17ms] with status: signal=15
+2026-12-15 15:21:06.131657 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34mconnector_3_sink[0m (pid 904798247) shutdown [18ms] with status: signal=15
+2026-12-15 15:21:06.131962 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34mev_manager_1[0m (pid 904810538) shutdown [18ms] with status: signal=15
+2026-12-15 15:21:06.132429 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34mconnector_2[0m (pid 904777761) shutdown [18ms] with status: signal=15
+2026-12-15 15:21:06.132776 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34mdepot_ready[0m (pid 904802344) shutdown [19ms] with status: signal=15
+2026-12-15 15:21:06.132916 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34menergy_manager[0m (pid 904806441) shutdown [19ms] with status: signal=15
+2026-12-15 15:21:06.133966 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34mtoken_provider_1[0m (pid 904826926) shutdown [20ms] with status: signal=15
+2026-12-15 15:21:06.134731 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34mev_manager_2[0m (pid 904814635) shutdown [21ms] with status: signal=15
+2026-12-15 15:21:06.135682 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34mtoken_provider_3[0m (pid 904843312) shutdown [22ms] with status: signal=15
+2026-12-15 15:21:06.137948 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34mev_manager_3[0m (pid 904818732) shutdown [24ms] with status: signal=15
+2026-12-15 15:21:06.138158 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34mtoken_provider_2[0m (pid 904839215) shutdown [24ms] with status: signal=15
+2026-12-15 15:21:06.138296 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34mtoken_validator[0m (pid 904851506) shutdown [24ms] with status: signal=15
+2026-12-15 15:21:06.138769 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Module [1m[34mgrid_connection_point[0m (pid 904822829) shutdown [25ms] with status: signal=15
+2026-12-15 15:21:06.138856 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Manager state transition: ForceTerminating -> ShutdownFinalizing
+2026-12-15 15:21:06.138985 [[1;33mWARN[0m] [1;32m904740881      [0m [1;36mstd::optional<int> Manager::handle_finish_normal_shutdown(RuntimeContext &)[0m [1;30m:[0m[1;32m[0m: Modules that did not shut down cleanly: auth (signal=15) connector_1_powerpath (signal=15) connector_1 (signal=15) connector_2_sink (signal=15) connector_2_powerpath (signal=15) connector_1_sink (signal=15) connector_3 (signal=15) connector_3_powerpath (signal=15) connector_3_sink (signal=15) ev_manager_1 (signal=15) connector_2 (signal=15) depot_ready (signal=15) energy_manager (signal=15) token_provider_1 (signal=15) ev_manager_2 (signal=15) token_provider_3 (signal=15) ev_manager_3 (signal=15) token_provider_2 (signal=15) token_validator (signal=15) grid_connection_point (signal=15)
+2026-12-15 15:21:06.139056 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: [1m[31m👋👋👋 [1m[31mEVerest manager is exiting [25ms] 👋👋👋[0m[0m
+2026-12-15 15:21:06.139119 [[1;37mINFO[0m] [1;32m904740881      [0m [1;36m[0m [1;30m:[0m[1;32m[0m: Manager state transition: ShutdownFinalizing -> Exiting
