@@ -1,0 +1,70 @@
+name: Linux
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build patched EVerest IO and tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CPM_SOURCE_CACHE: ${{ github.workspace }}/.cache/CPM
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Cache CPM sources
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.CPM_SOURCE_CACHE }}
+          key: ${{ runner.os }}-cpm-${{ hashFiles('scripts/versions.env') }}
+          restore-keys: |
+            ${{ runner.os }}-cpm-
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y \
+            build-essential cmake ninja-build git python3-dev python3-pip python3-venv \
+            libboost-all-dev libssl-dev libsqlite3-dev libpcap-dev libevent-dev \
+            pkg-config libcap-dev libsystemd-dev
+
+      - name: Fetch pinned EVerest
+        run: scripts/fetch-everest.sh
+
+      - name: Apply the full patch series
+        run: scripts/apply-patches.sh
+
+      - name: Run reference simulator tests
+        run: python3 -m unittest discover -s tools/refsim/tests -t .
+
+      - name: Configure the patched IO library
+        run: |
+          cmake -S upstream/EVerest -B build/linux -G Ninja \
+            -DEVEREST_PACKAGES=base \
+            -DEVEREST_BUILD_APPLICATIONS=OFF \
+            -DBUILD_TESTING=OFF \
+            -DCMAKE_CXX_FLAGS="-Wall -Wextra"
+
+      - name: Build patched IO with warnings enabled
+        run: cmake --build build/linux --target everest_io --parallel 2
+
+      - name: Build and test DepotReady when present
+        run: |
+          if [[ -f depotready/CMakeLists.txt ]]; then
+            cmake -S depotready -B build/depotready -G Ninja -DCMAKE_BUILD_TYPE=Release
+            cmake --build build/depotready --parallel 2
+            ctest --test-dir build/depotready --output-on-failure
+          else
+            echo "depotready/ is not in this revision; skipping"
+          fi
