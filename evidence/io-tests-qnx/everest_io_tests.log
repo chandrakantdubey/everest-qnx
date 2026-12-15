@@ -1,0 +1,571 @@
+Running main() from /data/home/qnxuser/.cache/CPM/gtest/03a6a0a766916278bc6e30c5c69d59f7e8f55ff1/gtest/googletest/src/gtest_main.cc
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/endpoint_test.cpp:55: Failure
+Expected: (lo) != (0u), actual: 0 vs 0
+
+[  FAILED  ] endpoint_test.ipv6_link_local_scope_id_from_iface (0 ms)
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/socket_test.cpp:101: Failure
+Expected: (fd) >= (0), actual: -1 vs 0
+could not produce a refused loopback connect
+
+[  FAILED  ] consume_poll_error_test.the_pending_socket_error_outranks_the_fallback (0 ms)
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/socket_test.cpp:111: Failure
+Expected: (fd) >= (0), actual: -1 vs 0
+could not produce a refused loopback connect
+
+[  FAILED  ] consume_poll_error_test.the_socket_error_is_consumed_by_the_first_call (0 ms)
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/udp_unconnected_socket_test.cpp:200: Failure
+Expected: (lo) != (0u), actual: 0 vs 0
+
+[  FAILED  ] udp_unconnected_socket_test.multicast_egress_iface_set_ipv6 (0 ms)
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/udp_unconnected_socket_test.cpp:212: Failure
+Expected: (lo) != (0u), actual: 0 vs 0
+
+[  FAILED  ] udp_unconnected_socket_test.multicast_egress_iface_set_ipv4 (0 ms)
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/udp_unconnected_socket_test.cpp:248: Failure
+Value of: proc >> low >> high
+  Actual: false
+Expected: true
+
+[  FAILED  ] udp_unconnected_socket_test.without_a_source_port_range_the_kernel_picks_the_port (0 ms)
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/fd_event_client_async_test.cpp:1382: Failure
+Expected equality of these values:
+  rx_calls.load()
+    Which is: 0
+  1
+the read under test never reached the callback
+
+[  FAILED  ] fd_event_client_tx_test.a_reset_from_the_rx_callback_does_not_flush_to_the_old_peer (4 ms)
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/fd_event_client_async_test.cpp:1591: Failure
+Value of: peer.start()
+  Actual: false
+Expected: true
+could not saturate a loopback accept queue, so the connect under test would not stay pending
+
+[  FAILED  ] fd_event_client_tx_test.a_tcp_client_rejects_tx_while_its_connect_is_pending_by_default (3 ms)
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/fd_event_client_async_test.cpp:1619: Failure
+Value of: peer.start()
+  Actual: false
+Expected: true
+could not saturate a loopback accept queue, so the connect under test would not stay pending
+
+[  FAILED  ] fd_event_client_tx_test.a_tcp_client_asked_to_buffer_accepts_tx_while_its_connect_is_pending (2 ms)
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/fd_event_client_async_test.cpp:1635: Failure
+Value of: peer.start()
+  Actual: false
+Expected: true
+could not saturate a loopback accept queue, so the connect under test would not stay pending
+
+[  FAILED  ] fd_event_client_tx_test.a_tcp_client_asked_to_discard_rejects_tx_while_its_connect_is_pending (4 ms)
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/fd_event_client_async_test.cpp:1800: Failure
+Expected equality of these values:
+  rx_calls.load()
+    Which is: 0
+  1
+the read under test never reached the callback
+
+[  FAILED  ] fd_event_client_error_signal_test.a_read_interleaved_with_a_reset_reports_one_up_edge_per_connect (12 ms)
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/fd_event_client_async_test.cpp:2343: Failure
+Expected: (fd) >= (0), actual: -1 vs 0
+could not produce a refused loopback connect
+
+[  FAILED  ] fd_event_client_poll_error_test.socket_error_is_reported_once_and_not_overwritten (0 ms)
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/fd_event_client_async_test.cpp:2364: Failure
+Expected: (fd) >= (0), actual: -1 vs 0
+could not produce a refused loopback connect
+
+[  FAILED  ] fd_event_client_poll_error_test.policy_error_wins_over_the_socket_error (0 ms)
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/fd_event_client_async_test.cpp:2391: Failure
+Value of: pump_until(client, 500ms, [&] { return not codes.empty(); })
+  Actual: false
+Expected: true
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/fd_event_client_async_test.cpp:2394: Failure
+Value of: codes.empty()
+  Actual: true
+Expected: false
+the terminal notification was never reported
+
+[  FAILED  ] fd_event_client_poll_error_test.hangup_without_a_code_reports_not_connected (551 ms)
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/fd_event_client_async_test.cpp:2408: Failure
+Value of: pump_until(client, 500ms, [&] { return not codes.empty(); })
+  Actual: false
+Expected: true
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/fd_event_client_async_test.cpp:2411: Failure
+Value of: codes.empty()
+  Actual: true
+Expected: false
+the terminal notification was never reported
+
+[  FAILED  ] fd_event_client_poll_error_test.error_without_a_code_reports_io_failure (553 ms)
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/client_connect_error_test.cpp:335: Failure
+Expected equality of these values:
+  err
+    Which is: 254
+  260
+a connect that timed out reported errno 254 (Connection reset by peer) instead of ETIMEDOUT
+
+[  FAILED  ] client_connect_error_test.tcp_unreachable_peer_connect_reports_etimedout (103 ms)
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/client_connect_error_test.cpp:385: Failure
+Expected: (short_run.elapsed_ms) >= (short_timeout_ms), actual: 101 vs 300
+the connect timeout was not honored at all
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/client_connect_error_test.cpp:386: Failure
+Expected: (long_run.elapsed_ms) >= (long_timeout_ms), actual: 100 vs 900
+the connect timeout was not honored at all
+
+[  FAILED  ] client_connect_error_test.tcp_timed_out_connect_latency_is_not_doubled (204 ms)
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/client_connect_error_test.cpp:457: Failure
+Expected equality of these values:
+  err
+    Which is: 249
+  19
+a failed connect reported errno 249 (Can't assign requested address) instead of ENODEV
+
+[  FAILED  ] client_connect_error_test.udp_failed_connect_reports_enodev (102 ms)
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/client_connect_error_test.cpp:491: Failure
+Expected equality of these values:
+  err
+    Which is: 249
+  19
+a failed open reported errno 249 (Can't assign requested address) instead of ENODEV
+
+[  FAILED  ] client_connect_error_test.udp_server_failed_open_reports_the_failure_reason (1 ms)
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:235: Failure
+Value of: sock.open("127.0.0.1", listener.port(), {}, single)
+  Actual: true
+Expected: false
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:236: Failure
+Expected: (sock.get_error()) != (0), actual: 0 vs 0
+
+[  FAILED  ] tcp_bind_options_test.an_exhausted_source_port_range_fails_the_open (1 ms)
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:314: Skipped
+no user and network namespace to turn TCP timestamps off in
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:337: Failure
+Value of: again.open("127.0.0.1", listener.port(), {}, pair)
+  Actual: false
+Expected: true
+round 3: Address already in use
+
+[  FAILED  ] tcp_bind_options_test.a_connect_refused_on_a_taken_tuple_moves_to_the_next_port (2 ms)
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:373: Failure
+Expected equality of these values:
+  sock.get_error()
+    Which is: 248
+  249
+Address already in use
+
+[  FAILED  ] tcp_bind_options_test.consecutive_connect_refusals_stop_before_the_range_is_walked (20 ms)
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/tcp_bind_options_test.cpp:406: Failure
+Value of: sock.open("127.0.0.1", listener.port(), "lo", test_ports)
+  Actual: false
+Expected: true
+
+[  FAILED  ] tcp_bind_options_test.a_device_bind_to_lo_reaches_a_loopback_peer (1 ms)
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/fd_event_handler_test.cpp:144: Failure
+Value of: handler.register_event_handler( raw, [](fd_event_handler::event_list const&) {}, poll_events::read)
+  Actual: true
+Expected: false
+
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/fd_event_handler_test.cpp:145: Failure
+Value of: handler.is_registered(raw)
+  Actual: true
+Expected: false
+
+[  FAILED  ] fd_event_handler_test.register_reports_false_when_epoll_add_fails (2 ms)
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/fd_event_client_backpressure_test.cpp:396: Failure
+Value of: pump_until(client, 2s, [&] { return failure.load() != 0; })
+  Actual: false
+Expected: true
+a peer close while paused was not reported
+
+[  FAILED  ] fd_event_client_rx_pause_test.a_peer_close_while_paused_is_reported (2005 ms)
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/fd_event_client_failed_connection_test.cpp:379: Failure
+Value of: pending.revents & 0x0020
+  Actual: false
+Expected: true
+
+[  FAILED  ] fd_event_client_failed_connection_test.a_socket_error_consumed_by_a_read_is_still_reported (2 ms)
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/fd_event_client_failed_connection_test.cpp:448: Failure
+Value of: wait_for_socket_error(client_fd)
+  Actual: false
+Expected: true
+no socket error after sending to an unreachable port
+
+[  FAILED  ] fd_event_client_failed_connection_test.a_read_queued_behind_a_socket_error_does_not_revive_the_connection (2003 ms)
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/fd_event_client_failed_connection_test.cpp:514: Failure
+Value of: wait_for_socket_error(client_fd)
+  Actual: false
+Expected: true
+no socket error after sending to an unreachable port
+
+[  FAILED  ] fd_event_client_failed_connection_test.an_error_on_a_fd_retired_by_reset_is_neither_reported_nor_fatal (2004 ms)
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/fd_event_client_failed_connection_test.cpp:602: Failure
+Value of: socket.set_user_timeout(1000)
+  Actual: false
+Expected: true
+
+[  FAILED  ] fd_event_client_failed_connection_test.a_tcp_socket_aborted_by_the_kernel_reports_the_kernels_errno (0 ms)
+ERROR: Preparing pty for packet mode and extproc
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/pty_handler_test.cpp:34: Failure
+Value of: handler.open()
+  Actual: false
+Expected: true
+
+[  FAILED  ] pty_handler_test.a_write_the_slave_has_not_drained_is_a_retry_not_an_error (0 ms)
+ERROR: Preparing pty for packet mode and extproc
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/pty_handler_test.cpp:51: Failure
+Value of: handler.open()
+  Actual: false
+Expected: true
+
+[  FAILED  ] pty_handler_test.a_read_with_nothing_pending_is_a_retry_not_an_error (0 ms)
+ERROR: Preparing pty for packet mode and extproc
+/data/home/qnxuser/work/EVerest-pd/lib/everest/io/test/pty_handler_test.cpp:65: Failure
+Value of: handler.open()
+  Actual: false
+Expected: true
+
+[  FAILED  ] pty_handler_test.a_status_query_leaves_the_error_alone (0 ms)
+[==========] 213 tests from 25 test suites ran. (12727 ms total)
+[  PASSED  ] 180 tests.
+[  SKIPPED ] 1 test.
+exit 1
