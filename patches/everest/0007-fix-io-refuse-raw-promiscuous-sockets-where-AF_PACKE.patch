@@ -1,0 +1,39 @@
+From e895f5163adab7045b022e5a5d06398386feca3f Mon Sep 17 00:00:00 2001
+From: Chandrakant Dubey <919chandrakant@gmail.com>
+Date: Tue, 15 Dec 2026 14:34:03 +0530
+Subject: [PATCH 07/12] fix(io): refuse raw promiscuous sockets where AF_PACKET
+ does not exist
+
+AF_PACKET and PACKET_IGNORE_OUTGOING are Linux only. On other platforms open_raw_promiscuous_socket() throws std::runtime_error.
+
+Signed-off-by: chandrakantdubey <919chandrakant@gmail.com>
+---
+ lib/everest/io/src/socket/socket.cpp | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/lib/everest/io/src/socket/socket.cpp b/lib/everest/io/src/socket/socket.cpp
+index 2dc6680..56c344d 100644
+--- a/lib/everest/io/src/socket/socket.cpp
++++ b/lib/everest/io/src/socket/socket.cpp
+@@ -614,6 +614,10 @@ event::unique_fd open_tcp_server_socket(std::string const& bind_addr, std::uint1
+ 
+ #ifndef EVEREST_NO_PACKET_IGNORE_OUTGOING
+ event::unique_fd open_raw_promiscuous_socket(std::string const& if_name) {
++#ifndef __linux__
++    // AF_PACKET and PACKET_IGNORE_OUTGOING are Linux only. QNX would need BPF through io-sock.
++    throw std::runtime_error("Could not open raw socket on " + if_name + ": not supported on this platform");
++#else
+     auto const socket_fd = ::socket(AF_PACKET, SOCK_RAW, htons(ETH_P_ALL));
+     if (socket_fd == -1) {
+         auto msg = build_errno_string("Could not open raw socket");
+@@ -656,6 +660,7 @@ event::unique_fd open_raw_promiscuous_socket(std::string const& if_name) {
+         throw std::runtime_error(msg);
+     }
+     return event::unique_fd(socket_fd);
++#endif
+ }
+ #endif
+ 
+-- 
+2.56.1
+

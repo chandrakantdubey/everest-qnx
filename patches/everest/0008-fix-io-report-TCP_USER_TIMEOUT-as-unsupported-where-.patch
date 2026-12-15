@@ -1,0 +1,39 @@
+From 9b52d15c35f79aa6c522bc0745b49e124e35645b Mon Sep 17 00:00:00 2001
+From: Chandrakant Dubey <919chandrakant@gmail.com>
+Date: Tue, 15 Dec 2026 14:34:03 +0530
+Subject: [PATCH 08/12] fix(io): report TCP_USER_TIMEOUT as unsupported where
+ it does not exist
+
+QNX 8.0 has no TCP_USER_TIMEOUT. set_tcp_user_timeout() throws, and tcp_socket::set_user_timeout() already catches that and returns false.
+
+Signed-off-by: chandrakantdubey <919chandrakant@gmail.com>
+---
+ lib/everest/io/src/socket/socket.cpp | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/lib/everest/io/src/socket/socket.cpp b/lib/everest/io/src/socket/socket.cpp
+index 56c344d..54edaf8 100644
+--- a/lib/everest/io/src/socket/socket.cpp
++++ b/lib/everest/io/src/socket/socket.cpp
+@@ -707,11 +707,18 @@ void set_tcp_keepalive(int fd, uint32_t count, uint32_t idle_s, uint32_t intval_
+ }
+ 
+ void set_tcp_user_timeout(int fd, uint32_t to_ms) {
++#ifndef TCP_USER_TIMEOUT
++    // QNX 8.0 has no TCP_USER_TIMEOUT. tcp_socket::set_user_timeout() turns this into a false return.
++    (void)fd;
++    (void)to_ms;
++    throw std::runtime_error("TCP_USER_TIMEOUT is not supported on this platform");
++#else
+     auto err = setsockopt(fd, IPPROTO_TCP, TCP_USER_TIMEOUT, &to_ms, sizeof(to_ms));
+ 
+     if (err) {
+         throw std::runtime_error("Failed to setsockopt(TCP_USER_TIMEOUT)");
+     }
++#endif
+ }
+ 
+ void set_socket_send_buffer_to_min(int fd) {
+-- 
+2.56.1
+

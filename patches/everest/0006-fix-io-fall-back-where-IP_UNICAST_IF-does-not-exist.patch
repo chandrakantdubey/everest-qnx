@@ -1,0 +1,58 @@
+From 2c51c38503e8af50e4fcbd037067a2e9f5bac73c Mon Sep 17 00:00:00 2001
+From: Chandrakant Dubey <919chandrakant@gmail.com>
+Date: Tue, 15 Dec 2026 14:33:56 +0530
+Subject: [PATCH 06/12] fix(io): fall back where IP_UNICAST_IF does not exist
+
+QNX 8.0 has neither IP_UNICAST_IF nor IPV6_UNICAST_IF. apply_unicast_if() reports the interface as not bound, so IPv4 sockets bind the interface address. IPv6 sockets have no source-address fallback and fail with the bind() error.
+
+Signed-off-by: chandrakantdubey <919chandrakant@gmail.com>
+---
+ lib/everest/io/src/socket/socket.cpp | 11 +++++++++++
+ 1 file changed, 11 insertions(+)
+
+diff --git a/lib/everest/io/src/socket/socket.cpp b/lib/everest/io/src/socket/socket.cpp
+index 9e3ca43..2dc6680 100644
+--- a/lib/everest/io/src/socket/socket.cpp
++++ b/lib/everest/io/src/socket/socket.cpp
+@@ -142,6 +142,7 @@ bool is_link_local_v6_literal(std::string const& addr) {
+     return inet_pton(AF_INET6, addr.c_str(), &parsed) == 1 && IN6_IS_ADDR_LINKLOCAL(&parsed);
+ }
+ 
++#if defined(IP_UNICAST_IF) && defined(IPV6_UNICAST_IF)
+ // Returns the socket's address family via getsockname(). Returns AF_UNSPEC if unknown.
+ sa_family_t get_socket_family(int fd) {
+     sockaddr_storage ss{};
+@@ -151,13 +152,22 @@ sa_family_t get_socket_family(int fd) {
+     }
+     return ss.ss_family;
+ }
++#endif
+ 
+ // Restrict the outgoing interface for unicast packets without requiring CAP_NET_RAW.
+ // IPv4: IP_UNICAST_IF takes uint32_t (ifindex in network byte order via in_addr layout).
+ // IPv6: IPV6_UNICAST_IF takes int (ifindex in host byte order).
+ // Returns true on success; false if the socket family is neither AF_INET nor AF_INET6.
+ // Throws if the interface lookup fails or if setsockopt fails with a non-permission error.
++// QNX 8.0 has neither IP_UNICAST_IF nor IPV6_UNICAST_IF. IP_MULTICAST_IF does not
++// help, as it only steers multicast. Where the options are missing this returns
++// false, so the caller falls back to binding the interface address.
+ bool apply_unicast_if(int fd, std::string const& device) {
++#if !defined(IP_UNICAST_IF) || !defined(IPV6_UNICAST_IF)
++    (void)fd;
++    (void)device;
++    return false;
++#else
+     unsigned int ifindex = if_nametoindex(device.c_str());
+     if (ifindex == 0) {
+         throw_errno("if_nametoindex(\"" + device + "\") failed");
+@@ -178,6 +188,7 @@ bool apply_unicast_if(int fd, std::string const& device) {
+         throw_errno("setsockopt(IPV6_UNICAST_IF, " + device + ") failed");
+     }
+     return false;
++#endif
+ }
+ 
+ // Steer multicast egress to @p device. SO_BINDTODEVICE and IP[V6]_UNICAST_IF do not
+-- 
+2.56.1
+

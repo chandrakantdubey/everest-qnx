@@ -1,0 +1,69 @@
+From be2b433a432620675b40714aa983658b35de7242 Mon Sep 17 00:00:00 2001
+From: Chandrakant Dubey <919chandrakant@gmail.com>
+Date: Tue, 15 Dec 2026 14:36:27 +0530
+Subject: [PATCH 11/12] fix(io): read the MAC address from getifaddrs() where
+ SIOCGIFHWADDR does not exist
+
+QNX has no SIOCGIFHWADDR or ifreq::ifr_hwaddr. The link-layer address comes from the AF_LINK entry of getifaddrs(), as on BSD.
+
+Signed-off-by: chandrakantdubey <919chandrakant@gmail.com>
+---
+ lib/everest/io/src/socket/socket.cpp | 28 ++++++++++++++++++++++++++++
+ 1 file changed, 28 insertions(+)
+
+diff --git a/lib/everest/io/src/socket/socket.cpp b/lib/everest/io/src/socket/socket.cpp
+index 9adb847..1149109 100644
+--- a/lib/everest/io/src/socket/socket.cpp
++++ b/lib/everest/io/src/socket/socket.cpp
+@@ -19,6 +19,9 @@
+ #include <linux/if_tun.h>
+ #endif
+ #include <net/if.h>
++#ifndef __linux__
++#include <net/if_dl.h>
++#endif
+ #include <netdb.h>
+ #include <netinet/in.h>
+ #include <netinet/tcp.h>
+@@ -1294,6 +1297,30 @@ std::uint32_t ip_to_s_addr(std::string const& ip) {
+ }
+ 
+ MacAddress get_mac_address(int fd, std::string const& if_name) {
++#ifndef __linux__
++    // No SIOCGIFHWADDR here. BSD and QNX report the link-layer address as an AF_LINK entry of
++    // getifaddrs(). The descriptor is not needed.
++    (void)fd;
++    struct ifaddrs* list = nullptr;
++    if (getifaddrs(&list) == -1) {
++        throw std::runtime_error("Cannot get MAC address for interface: " + if_name + " with getifaddrs()");
++    }
++    handle_disposer<ifaddrs, freeifaddrs> list_disposer(list);
++
++    for (auto const* entry = list; entry != nullptr; entry = entry->ifa_next) {
++        if (entry->ifa_addr == nullptr or entry->ifa_addr->sa_family != AF_LINK or if_name != entry->ifa_name) {
++            continue;
++        }
++        auto const* link = reinterpret_cast<struct sockaddr_dl const*>(entry->ifa_addr);
++        MacAddress addr;
++        if (link->sdl_alen != addr.size()) {
++            throw std::runtime_error("Interface " + if_name + " has no 6 byte link-layer address");
++        }
++        std::memcpy(addr.data(), LLADDR(link), addr.size());
++        return addr;
++    }
++    throw std::runtime_error("Cannot get MAC address for interface: " + if_name + ": no link-layer entry");
++#else
+     struct ifreq ifr;
+     std::memset(&ifr, 0, sizeof(ifr));
+     std::strncpy(ifr.ifr_name, if_name.c_str(), IFNAMSIZ - 1);
+@@ -1305,6 +1332,7 @@ MacAddress get_mac_address(int fd, std::string const& if_name) {
+     MacAddress addr;
+     std::memcpy(addr.data(), ifr.ifr_hwaddr.sa_data, 6);
+     return addr;
++#endif
+ }
+ 
+ MacAddress get_mac_address(std::string const& if_name) {
+-- 
+2.56.1
+

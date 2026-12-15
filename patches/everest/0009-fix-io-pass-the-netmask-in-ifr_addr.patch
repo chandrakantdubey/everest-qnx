@@ -1,0 +1,29 @@
+From 3ffd69b821e6b0bec88e497e6afd8bcef80cb594 Mon Sep 17 00:00:00 2001
+From: Chandrakant Dubey <919chandrakant@gmail.com>
+Date: Tue, 15 Dec 2026 14:35:28 +0530
+Subject: [PATCH 09/12] fix(io): pass the netmask in ifr_addr
+
+QNX has no ifreq::ifr_netmask. SIOCSIFNETMASK reads the mask from ifr_addr on QNX and BSD. On Linux ifr_netmask and ifr_addr are the same union member, so behavior is unchanged.
+
+Signed-off-by: chandrakantdubey <919chandrakant@gmail.com>
+---
+ lib/everest/io/src/socket/socket.cpp | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/lib/everest/io/src/socket/socket.cpp b/lib/everest/io/src/socket/socket.cpp
+index 54edaf8..60e8ba3 100644
+--- a/lib/everest/io/src/socket/socket.cpp
++++ b/lib/everest/io/src/socket/socket.cpp
+@@ -807,7 +807,8 @@ void set_netmask(int sock_fd, std::string const& dev_name, std::string const& ne
+     struct ifreq ifr;
+     set_ifr_name(ifr, dev_name);
+ 
+-    struct sockaddr_in* sin = reinterpret_cast<struct sockaddr_in*>(&ifr.ifr_netmask);
++    // SIOCSIFNETMASK takes the mask in ifr_addr (BSD, QNX). On Linux ifr_netmask is the same union member.
++    struct sockaddr_in* sin = reinterpret_cast<struct sockaddr_in*>(&ifr.ifr_addr);
+     sin->sin_family = AF_INET;
+ 
+     if (inet_pton(AF_INET, netmask_str.c_str(), &sin->sin_addr) <= 0) {
+-- 
+2.56.1
+

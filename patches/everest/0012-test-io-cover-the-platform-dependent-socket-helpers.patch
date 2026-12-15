@@ -1,0 +1,46 @@
+From 25417cbadf336db5b18ff8aecc0f827698245a58 Mon Sep 17 00:00:00 2001
+From: Chandrakant Dubey <919chandrakant@gmail.com>
+Date: Tue, 15 Dec 2026 14:51:28 +0530
+Subject: [PATCH 12/12] test(io): cover the platform-dependent socket helpers
+
+The MAC address lookup rejects an unknown interface. Where Linux-only features are missing, TAP creation, TCP_USER_TIMEOUT and the raw promiscuous socket report an error.
+
+Signed-off-by: chandrakantdubey <919chandrakant@gmail.com>
+---
+ lib/everest/io/test/socket_test.cpp | 16 ++++++++++++++++
+ 1 file changed, 16 insertions(+)
+
+diff --git a/lib/everest/io/test/socket_test.cpp b/lib/everest/io/test/socket_test.cpp
+index 07ce7b1..cb94fa8 100644
+--- a/lib/everest/io/test/socket_test.cpp
++++ b/lib/everest/io/test/socket_test.cpp
+@@ -6,6 +6,7 @@
+ 
+ #include <cerrno>
+ #include <cstdint>
++#include <stdexcept>
+ #include <string>
+ 
+ #include <arpa/inet.h>
+@@ -135,3 +136,18 @@ TEST(consume_poll_error_test, a_zero_fallback_resolves_from_the_notification) {
+ 
+     ::close(fd);
+ }
++
++TEST(platform_socket_test, mac_address_of_an_unknown_interface_throws) {
++    EXPECT_THROW(everest::lib::io::socket::get_mac_address("everest_nx0"), std::runtime_error);
++}
++
++#ifndef __linux__
++// These need Linux-only kernel interfaces and report that instead of failing to build.
++TEST(platform_socket_test, linux_only_features_throw_where_unsupported) {
++    EXPECT_THROW(everest::lib::io::socket::create_tap_device("everest_tap0"), std::runtime_error);
++    EXPECT_THROW(everest::lib::io::socket::set_tcp_user_timeout(-1, 1000), std::runtime_error);
++#ifndef EVEREST_NO_PACKET_IGNORE_OUTGOING
++    EXPECT_THROW(everest::lib::io::socket::open_raw_promiscuous_socket("everest_nx0"), std::runtime_error);
++#endif
++}
++#endif
+-- 
+2.56.1
+
