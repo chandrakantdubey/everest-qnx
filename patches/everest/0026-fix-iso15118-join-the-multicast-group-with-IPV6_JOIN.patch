@@ -1,0 +1,29 @@
+From eadac1ebcd95462d13fe74ba3db64840cb7606ff Mon Sep 17 00:00:00 2001
+From: Chandrakant Dubey <919chandrakant@gmail.com>
+Date: Tue, 15 Dec 2026 15:46:54 +0530
+Subject: [PATCH 26/27] fix(iso15118): join the multicast group with
+ IPV6_JOIN_GROUP in sdp_server.cpp
+
+IPV6_JOIN_GROUP is the RFC 3493 name of IPV6_ADD_MEMBERSHIP. glibc defines the latter as an alias, QNX only has the former. The argument is the same ipv6_mreq.
+
+Signed-off-by: chandrakantdubey <919chandrakant@gmail.com>
+---
+ lib/everest/iso15118/src/iso15118/io/sdp_server.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/lib/everest/iso15118/src/iso15118/io/sdp_server.cpp b/lib/everest/iso15118/src/iso15118/io/sdp_server.cpp
+index 607b550..41a116c 100644
+--- a/lib/everest/iso15118/src/iso15118/io/sdp_server.cpp
++++ b/lib/everest/iso15118/src/iso15118/io/sdp_server.cpp
+@@ -202,7 +202,7 @@ TlsKeyLoggingServer::TlsKeyLoggingServer(const std::string& interface_name, uint
+         const auto error_msg = adding_err_msg("Failed to setup multicast address");
+         log_and_throw(error_msg.c_str());
+     }
+-    if (setsockopt(fd, IPPROTO_IPV6, IPV6_ADD_MEMBERSHIP, &mreq, sizeof(mreq)) < 0) {
++    if (setsockopt(fd, IPPROTO_IPV6, IPV6_JOIN_GROUP, &mreq, sizeof(mreq)) < 0) {
+         const auto error_msg = adding_err_msg("Could not add multicast group membership");
+         log_and_throw(error_msg.c_str());
+     }
+-- 
+2.56.1
+

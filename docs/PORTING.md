@@ -50,6 +50,8 @@ The event loop works on QNX: `event_fd`, `timer_fd`, `fd_event_client`, `fd_even
 | 0023 | `io/src/CMakeLists.txt` | Leave CAN, netlink (including `link_tracker`, `peer_liveness`) and TUN/TAP sources out when `CMAKE_SYSTEM_NAME` is `QNX` | They include `linux/can.h`, `linux/netlink.h` etc. `link_tracker` and `peer_liveness` compile but need symbols of the excluded files, so an executable fails to link with `--no-allow-shlib-undefined`. The io tests that use them still need excluding (issue: io unit tests on QNX). | Yes |
 | 0024 | `io/src/event/timer_fd.cpp` | `extern "C"` around `<sys/timerfd.h>` on QNX | That header has no C++ guard (`epoll.h`, `eventfd.h` do), so the mangled `timerfd_create(int, int)` was referenced. | Yes |
 | 0025 | `io/src/CMakeLists.txt` | Link `epoll`, `eventfd`, `timerfd` on QNX | These live in separate libraries on QNX, not in libc. | Yes |
+| 0026 | `iso15118/src/iso15118/io/sdp_server.cpp` | `IPV6_JOIN_GROUP` instead of `IPV6_ADD_MEMBERSHIP` | Same value and `ipv6_mreq` on glibc (alias); QNX only has the former. | Yes |
+| 0027 | `iso15118/src/iso15118/io/sdp_server.cpp` | Skip `SO_BINDTODEVICE` where undefined | QNX has none. The socket still joins the multicast group on the interface but also receives SDP requests from other interfaces. Not run on QNX. | Yes |
 
 The series compiles with no warnings at `-Wall -Wextra` on both Linux (GCC 16) and QNX. `socket/socket.cpp` was checked on QNX with `g++ -std=c++17 -Wall -Wextra -fsyntax-only` (was 23 errors, now none).
 
