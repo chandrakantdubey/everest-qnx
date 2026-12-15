@@ -1,0 +1,114 @@
+From 847e16863715afd545706a4d9fafbc8a7ded960d Mon Sep 17 00:00:00 2001
+From: chandrakantdubey <919chandrakant@gmail.com>
+Date: Tue, 15 Dec 2026 16:37:15 +0530
+Subject: [PATCH 32/33] build(io): exclude Linux-only tests on QNX
+
+The QNX io library omits CAN, netlink and TUN/TAP implementations, and their tests include Linux UAPI headers or need those omitted symbols. Keep those tests out of everest_io_tests on QNX.
+
+The separate TLS test runner includes linux/limits.h, so leave that target out on QNX as well. Linux test targets are unchanged.
+
+tcp_bind_options_test needs Linux user and network namespaces for one test; its helper now reports them as unavailable elsewhere, so that test is skipped as it already is where namespaces are denied.
+
+fd_event_client_failed_connection_test polls with POLLRDHUP, a GNU extension; it is defined as 0 where missing, as patch 0001 does for EPOLLRDHUP.
+
+everest_io_tests links libsocket on QNX, since the tests call socket functions directly.
+
+Signed-off-by: chandrakantdubey <919chandrakant@gmail.com>
+---
+ lib/everest/io/test/CMakeLists.txt            | 29 +++++++++++++++----
+ ...fd_event_client_failed_connection_test.cpp |  5 ++++
+ lib/everest/io/test/tcp_bind_options_test.cpp |  6 ++++
+ 3 files changed, 34 insertions(+), 6 deletions(-)
+
+diff --git a/lib/everest/io/test/CMakeLists.txt b/lib/everest/io/test/CMakeLists.txt
+index 0c7c3fa..25699c4 100644
+--- a/lib/everest/io/test/CMakeLists.txt
++++ b/lib/everest/io/test/CMakeLists.txt
+@@ -13,14 +13,21 @@ add_executable(everest_io_tests
+   fd_event_client_backpressure_test.cpp
+   fd_event_client_failed_connection_test.cpp
+   pty_handler_test.cpp
+-  vcan_netlink_manager_test.cpp
+-  tap_carrier_test.cpp
+-  netlink_route_parser_test.cpp
+-  netlink_link_tracker_test.cpp
+-  netlink_neighbor_table_test.cpp
+-  netlink_peer_liveness_test.cpp
+ )
+ 
++# CAN, netlink and TAP tests include Linux kernel UAPI headers or use sources omitted on QNX.
++if(NOT CMAKE_SYSTEM_NAME STREQUAL "QNX")
++    target_sources(everest_io_tests
++        PRIVATE
++            vcan_netlink_manager_test.cpp
++            tap_carrier_test.cpp
++            netlink_route_parser_test.cpp
++            netlink_link_tracker_test.cpp
++            netlink_neighbor_table_test.cpp
++            netlink_peer_liveness_test.cpp
++    )
++endif()
++
+ target_link_libraries(everest_io_tests
+   PRIVATE
+         GTest::gtest_main
+@@ -46,6 +53,16 @@ target_link_libraries(everest_io_tests
+         OpenSSL::Crypto
+ )
+ 
++# The tests call socket functions directly; on QNX they live in libsocket, not libc.
++if(CMAKE_SYSTEM_NAME STREQUAL "QNX")
++    target_link_libraries(everest_io_tests PRIVATE socket)
++endif()
++
++# The standalone TLS test runner includes <linux/limits.h>, so leave this suite out on QNX.
++if(CMAKE_SYSTEM_NAME STREQUAL "QNX")
++    return()
++endif()
++
+ add_executable(everest_io_tls_test
+     tls_test_main.cpp
+     tls_server_socket_test.cpp
+diff --git a/lib/everest/io/test/fd_event_client_failed_connection_test.cpp b/lib/everest/io/test/fd_event_client_failed_connection_test.cpp
+index c6b9aba..f875b62 100644
+--- a/lib/everest/io/test/fd_event_client_failed_connection_test.cpp
++++ b/lib/everest/io/test/fd_event_client_failed_connection_test.cpp
+@@ -31,6 +31,11 @@
+ 
+ #include <gtest/gtest.h>
+ 
++// POLLRDHUP is a GNU extension (QNX 8.0 has none). The peer's FIN makes the socket readable either way.
++#ifndef POLLRDHUP
++#define POLLRDHUP 0
++#endif
++
+ using namespace std::chrono_literals;
+ using everest::lib::io::tcp::tcp_socket;
+ using everest::lib::io::udp::udp_client;
+diff --git a/lib/everest/io/test/tcp_bind_options_test.cpp b/lib/everest/io/test/tcp_bind_options_test.cpp
+index 8bc4c09..86914e7 100644
+--- a/lib/everest/io/test/tcp_bind_options_test.cpp
++++ b/lib/everest/io/test/tcp_bind_options_test.cpp
+@@ -142,6 +142,11 @@ constexpr int namespaces_denied{77};
+ // it does towards a peer that sends none. Returns the child's exit status: 0 when @p body
+ // recorded no failure, namespaces_denied when the namespace could not be set up.
+ int run_without_tcp_timestamps(std::function<void()> const& body) {
++#ifndef __linux__
++    // User and network namespaces are Linux only; the caller skips the test.
++    (void)body;
++    return namespaces_denied;
++#else
+     std::fflush(nullptr);
+     const auto uid = ::getuid();
+     const auto gid = ::getgid();
+@@ -179,6 +184,7 @@ int run_without_tcp_timestamps(std::function<void()> const& body) {
+         return -1;
+     }
+     return WEXITSTATUS(status);
++#endif
+ }
+ 
+ } // namespace
+-- 
+2.56.1
+
