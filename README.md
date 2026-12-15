@@ -2,37 +2,64 @@
 
 Bring [EVerest](https://github.com/EVerest/EVerest), the Linux Foundation Energy open-source software stack for EV charging stations, to **QNX 8.0**. Add **DepotReady**, departure-aware energy management for fleet depots.
 
-> **Status:** work in progress, started December 15, 2026. Nothing here is ready for production use.
+> **Status (December 15, 2026):** work in progress. Everything listed under "Works today" was run on QNX 8.0.0 (x86_64, QEMU/KVM), with evidence in `docs/PORTING.md` and the linked pull requests. Not ready for production use.
 
-## Goals
+## The problem DepotReady solves
 
-1. **EVerest on QNX 8.0.** Build and run EVerest's framework and a simulated charging site on QNX 8.0, starting with x86_64 under QEMU.
-2. **DepotReady.** When site power is limited, EVerest's energy manager shares power between chargers without knowing when each vehicle has to leave. DepotReady adds a strategy that:
-   - charges vehicles in the order they must depart;
-   - checks whether every departure can still be met;
-   - reports which vehicle will be short, and by how much.
-3. **Give it back.** Platform changes and DepotReady are prepared for review by the EVerest project. QNX packages are prepared for the [QNX open-source package repository](https://github.com/qnx-ports).
+When a depot's power is limited, EVerest's energy manager shares power between chargers without knowing when each vehicle has to leave. DepotReady charges vehicles in the order they must depart, checks whether every departure can still be met, and reports which vehicle will be short and by how much.
+
+Six vans, each needing 11 kWh. The site limit drops from 44 kW to 22 kW for an hour, and van V4 can only draw 7.4 kW (scenario S2-A):
+
+| Policy | Vans ready at departure |
+|---|---:|
+| First come, first served | 4 / 6 |
+| EVerest's current even split | 4 / 6 |
+| Earliest departure first | 5 / 6 |
+| **DepotReady** | **6 / 6** |
+
+The result holds with at least 5 minutes of slack per van, and still with every energy need raised by 3%. Three implementations, written separately, agree on these counts: the C++ library (`depotready/`), the exact-arithmetic Python reference simulator (`tools/refsim/`) and an earlier planning model. Run it yourself:
+```bash
+python3 -m tools.refsim                                   # all scenarios and policies
+cmake -S depotready -B build/dr -G Ninja && cmake --build build/dr && ctest --test-dir build/dr
+```
+
+## Works today
+
+| What | On Linux | On QNX 8.0 |
+|---|---|---|
+| DepotReady planner library (`depotready/`) | 14/14 tests pass | **14/14 tests pass, built natively** |
+| EVerest's code generator `ev-cli` (needs Rust `rpds-py`) | yes | **yes** (`scripts/qnx-python-deps.sh`, using QNX's `target-lexicon` fork) |
+| EVerest `base;core` CMake configure | yes | **yes**, completes |
+| EVerest io library (`lib/everest/io`), compile | yes | **33 of 42 files unchanged or patched; `socket.cpp` ported** (23 errors → 0) |
+| EVerest framework, compile | yes | in progress (156 objects compile; remaining failures listed in `docs/PORTING.md`) |
+| Simulated charging session (`config/qnx-sil-ac-basic.yaml`) | — | next |
+
+## Where is QNX
+
+| QNX-specific part | File |
+|---|---|
+| Running the QNX 8.0 target under QEMU/KVM with user-mode networking | `scripts/run-qsti.sh` |
+| QNX 8.0 epoll, eventfd, timerfd and signalfd (package `qnx-fd-notify`): what compiles, what doesn't | `tools/probe-linux-apis.sh`, `docs/porting-inventory.md` |
+| Patches making EVerest's io library build on QNX: `EPOLLRDHUP`, BSD socket options, `SO_BINDTODEVICE` fallback, MAC address through `getifaddrs`/`AF_LINK` | `patches/everest/0001`–`0012`, `docs/PORTING.md` |
+| Building EVerest's Python tooling on QNX (Rust, maturin, `target-lexicon` fork) | `scripts/qnx-python-deps.sh`, `docs/qnx-python-deps.md` |
+| An 8-module simulated charging site with no ISO 15118, sized for QNX | `config/qnx-sil-ac-basic.yaml` |
+| Tutorial: port a Linux epoll event loop to QNX 8.0 | `codelab/` (in progress) |
 
 ## How this repository works
 
-- It doesn't contain or fork EVerest's source. Scripts fetch a pinned EVerest release (2026.10.1), and our changes live in `patches/` as a reviewable patch series.
-- QNX SDP files and built QNX images are never committed. You need your own QNX SDP 8.0 installation. It's free for non-commercial use through [QNX Everywhere](https://www.qnx.com/getqnx).
-
-## Planned layout
+- **No EVerest source here.** `scripts/fetch-everest.sh` fetches the pinned release (2026.10.1), and `scripts/apply-patches.sh` applies `patches/everest/`, one logical change per patch, each ready for upstream review.
+- **No QNX SDP files or images.** You need your own QNX SDP 8.0, free for non-commercial use through [QNX Everywhere](https://www.qnx.com/getqnx).
+- **Build instructions:** `docs/BUILD.md` (in progress) and the build section of `AGENTS.md`.
 
 | Path | Contents |
 |---|---|
-| `depotready/` | Standalone departure-aware charging planner (C++17, no EVerest dependency) |
-| `scripts/` | Fetch EVerest, apply patches, build for Linux and QNX, deploy to a QNX target, run the simulated site |
-| `cmake/` | CMake toolchain files for QNX 8.0 (x86_64, aarch64le) |
-| `patches/everest/` | Our changes to EVerest, one logical change per patch |
-| `config/` | EVerest configurations for the simulated depot |
-| `tools/` | Scenario runner, reference simulator, independent verifier |
-| `console/` | Dispatcher view |
-| `aports/` | APKBUILD drafts for QNX's open-source packages |
-| `docs/` | Build instructions, porting notes, architecture, evidence |
-| `codelab/` | Tutorial |
-| `evidence/` | Logs and reports from runs on QNX |
+| `scripts/` | Fetch EVerest, apply patches, run the QNX target, build QNX Python dependencies |
+| `patches/everest/` | Our changes to EVerest |
+| `depotready/` | Departure-aware charging planner (C++17, no EVerest dependency) |
+| `tools/refsim/` | Independent reference simulator (Python, exact arithmetic) |
+| `tools/verify/` | Independent verifier for recorded EVerest runs |
+| `config/` | EVerest configurations for the simulated site |
+| `docs/` | Porting notes, design, build instructions |
 
 ## Upstream projects
 
