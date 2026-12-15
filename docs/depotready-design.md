@@ -135,12 +135,12 @@ This note was checked by reading the 2026.10.1 tree. The mapping unit test compi
 | Dip | `plan` ready |
 |---|---|
 | 22 kW | 6/6 |
-| 11 kW | 5/6. `tools/refsim` reports E2 short 9,083 Wh. The module publishes the shortfall `plan` returns. |
+| 11 kW | 5/6. `plan` leaves E2 short 10,400 Wh. `tools/refsim` reports 9,083 Wh. The module publishes 10,400 Wh. |
 
 **Mapping.** `everest-core_plan_mapping_tests` feeds that S2 route plan and a frozen clock into the function that builds `Input` and the function that builds `ExternalLimits`:
 
 - During the 22 kW dip, the sum of `total_power_W` is at most 22000, each charger is at most its `max_w`, and V4 is at most 7400.
-- At the 11 kW dip the same bounds hold with 11000. After the minute-by-minute run the module publishes the shortfall `plan` returns for connector E2. `tools/refsim` reports 9,083 Wh for that shortfall.
+- At the 11 kW dip the same bounds hold with 11000. `plan` keeps V2, V3, V4 and E1, packs them into the earliest slots, and leaves E2 the residual: 3600 W from 05:20 to 05:30 and 0 W during the dip. That is 600 Wh delivered, so `at_risk` is E2 short 10,400 Wh. The module publishes that figure. `tools/refsim` reports 9,083 Wh because its joint schedule defers vehicles that can wait and gives E2 the early power they would have taken. Both figures already include leftover power. They are not a before-and-after pair.
 - A `departure_time` equal to now does not replace the route-plan departure.
 - A session with no departure and no route entry produces no `at_risk` row. Its cap is whatever leftover the module assigned, and it is 0 when the planned setpoints already use the whole site limit.
 - A charger whose session has finished is written as 0 W and 0 A.

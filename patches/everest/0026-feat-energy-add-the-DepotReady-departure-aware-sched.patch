@@ -1,9 +1,11 @@
-From 58ff76c27d058ca19b0e112af714e8c38e56aa8e Mon Sep 17 00:00:00 2001
+From 2a00baf10d360aff5f3230d0a5eef6e2e8e1b231 Mon Sep 17 00:00:00 2001
 From: Chandrakant Dubey <919chandrakant@gmail.com>
-Date: Tue, 15 Dec 2026 15:43:05 +0530
+Date: Tue, 15 Dec 2026 16:09:54 +0530
 Subject: [PATCH] feat(energy): add the DepotReady departure-aware scheduler
 
 DepotReady writes external limits for the site and each charger from a route plan and live session data. The planner lives in lib/everest/depotready so the module does not depend on a path outside this tree. An ISO 15118 departure and remaining-energy value override the route plan when they are present. Vehicles the planner omits receive leftover site power. A finished session is written as 0 W and 0 A, because the last external limit otherwise stays in force.
+
+The S2-B mapping test pins E2 at a 3600 W residual before the dip and a 10400 Wh shortfall.
 
 Signed-off-by: chandrakantdubey <919chandrakant@gmail.com>
 ---
@@ -25,9 +27,9 @@ Signed-off-by: chandrakantdubey <919chandrakant@gmail.com>
  .../DepotReady/mapping/plan_mapping.cpp       | 422 +++++++++
  .../DepotReady/mapping/plan_mapping.hpp       |  92 ++
  .../DepotReady/tests/CMakeLists.txt           |  19 +
- .../DepotReady/tests/plan_mapping_test.cpp    | 296 +++++++
+ .../DepotReady/tests/plan_mapping_test.cpp    | 305 +++++++
  types/depotready.yaml                         |  35 +
- 20 files changed, 3015 insertions(+)
+ 20 files changed, 3024 insertions(+)
  create mode 100644 config/config-depotready-s2.yaml
  create mode 100644 interfaces/depotready.yaml
  create mode 100644 lib/everest/depotready/CMakeLists.txt
@@ -2849,10 +2851,10 @@ index 0000000..148f536
 +ev_register_test_target(${PLAN_MAPPING_TEST_TARGET})
 diff --git a/modules/EnergyManagement/DepotReady/tests/plan_mapping_test.cpp b/modules/EnergyManagement/DepotReady/tests/plan_mapping_test.cpp
 new file mode 100644
-index 0000000..42583dc
+index 0000000..64a4682
 --- /dev/null
 +++ b/modules/EnergyManagement/DepotReady/tests/plan_mapping_test.cpp
-@@ -0,0 +1,296 @@
+@@ -0,0 +1,305 @@
 +// SPDX-License-Identifier: Apache-2.0
 +// Copyright Pionix GmbH and Contributors to EVerest
 +
@@ -2861,7 +2863,6 @@ index 0000000..42583dc
 +#include <gtest/gtest.h>
 +
 +#include <cstdint>
-+#include <iostream>
 +#include <map>
 +#include <string>
 +
@@ -3092,6 +3093,18 @@ index 0000000..42583dc
 +            observations.push_back(observation);
 +        }
 +        const depotready_mapping::TickResult result = depotready_mapping::evaluate(config, observations);
++        if (dip_w == 11000 && now == ms("2026-01-01T05:20:00Z")) {
++            const auto* e2_now = find_charger(result, 6);
++            EXPECT_NE(e2_now, nullptr);
++            if (e2_now != nullptr) {
++                EXPECT_EQ(e2_now->setpoint_w, 3600);
++            }
++            EXPECT_EQ(result.at_risk.size(), 1u);
++            if (result.at_risk.size() == 1u) {
++                EXPECT_EQ(result.at_risk[0].connector_id, 6);
++                EXPECT_EQ(result.at_risk[0].shortfall_wh, 10400);
++            }
++        }
 +        int64_t total = 0;
 +        for (const auto& update : result.chargers) {
 +            EXPECT_GE(update.setpoint_w, 0);
@@ -3141,11 +3154,9 @@ index 0000000..42583dc
 +    const int64_t e2 = simulate_s2(11000, &tight_short);
 +    ASSERT_EQ(tight_short.size(), 1u);
 +    ASSERT_EQ(tight_short.count(6), 1u);
-+    // plan()'s own minute-by-minute shortfall. tools/refsim reports 9083 Wh for this dip;
-+    // this test records the value the module publishes, which is what plan returns.
-+    EXPECT_GE(e2, 9000);
-+    EXPECT_LE(e2, 10400);
-+    std::cout << "S2-B plan E2 short " << e2 << " Wh\n";
++    // Chosen vehicles fill the earliest slots. E2 is left 3600 W until 05:30
++    // and 0 W during the dip: 600 Wh delivered, 10400 Wh short.
++    EXPECT_EQ(e2, 10400);
 +}
 +
 +} // namespace
