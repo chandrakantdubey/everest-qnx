@@ -52,6 +52,76 @@ jobs:
       - name: Run reference simulator tests
         run: python3 -m unittest discover -s tools/refsim/tests -t .
 
+      - name: Check generated console data
+        run: |
+          temp_dir=$(mktemp -d)
+          cleanup() {
+            status=$?
+            rm -rf "$temp_dir"
+            if [[ $status -ne 0 ]]; then
+              echo "Hint: run the Regenerating console/data/ commands in console/README.md to refresh these files." >&2
+            fi
+            exit "$status"
+          }
+          trap cleanup EXIT
+
+          python3 -m tools.refsim \
+            --scenario tools/refsim/scenarios/s2a.json \
+            --policy fcfs --policy edf --policy even_split --policy depot_ready \
+            --timeline > "$temp_dir/s2a.json"
+
+          python3 -m tools.refsim \
+            --scenario tools/refsim/scenarios/s2b.json \
+            --policy fcfs --policy edf --policy even_split --policy depot_ready \
+            --timeline > "$temp_dir/s2b.json"
+
+          python3 - "$temp_dir" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          data_dir = Path(sys.argv[1])
+          s2a = json.loads((data_dir / "s2a.json").read_text())[0]
+          s2b = json.loads((data_dir / "s2b.json").read_text())[0]
+          (data_dir / "scenarios.js").write_text(
+              "// Auto-generated from tools/refsim --timeline output; do not edit manually.\n"
+              "window.REFSIM_SCENARIOS = " + json.dumps({"S2-A": s2a, "S2-B": s2b}) + ";\n",
+              encoding="utf-8",
+          )
+
+          def load_scenarios_js(path):
+              prefix = (
+                  "// Auto-generated from tools/refsim --timeline output; do not edit manually.\n"
+                  "window.REFSIM_SCENARIOS = "
+              )
+              text = path.read_text(encoding="utf-8")
+              if not text.startswith(prefix):
+                  raise ValueError(f"unexpected scenarios.js header in {path}")
+              payload = text.removeprefix(prefix).strip()
+              if not payload.endswith(";"):
+                  raise ValueError(f"unexpected scenarios.js assignment in {path}")
+              payload = payload.removesuffix(";")
+              return json.loads(payload)
+
+          drift = []
+          for name in ("s2a.json", "s2b.json"):
+              generated = json.loads((data_dir / name).read_text())
+              committed = json.loads((Path("console/data") / name).read_text())
+              if generated != committed:
+                  drift.append(f"console/data/{name}")
+
+          generated_scenarios = load_scenarios_js(data_dir / "scenarios.js")
+          committed_scenarios = load_scenarios_js(Path("console/data/scenarios.js"))
+          if generated_scenarios != committed_scenarios:
+              drift.append("console/data/scenarios.js")
+
+          if drift:
+              print("Console data differs from tools/refsim: " + ", ".join(drift), file=sys.stderr)
+              sys.exit(1)
+
+          print("console/data matches tools/refsim output")
+          PY
+
       - name: Run verifier unit tests
         run: python3 -m unittest discover -s tools/verify/tests -t .
 
