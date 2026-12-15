@@ -1,0 +1,445 @@
+From 90a0765f200065f45eb743dbeb18e93692be64e5 Mon Sep 17 00:00:00 2001
+From: chandrakantdubey <919chandrakant@gmail.com>
+Date: Tue, 15 Dec 2026 16:20:16 +0530
+Subject: [PATCH] feat(framework): stop modules when the manager dies on QNX
+
+QNX has no prctl(PR_SET_PDEATHSIG), so since the previous patch a module outlives a manager that is killed or crashes. Use QNX message passing instead: the manager creates a channel once and adds "<pid>:<chid>" as EV_PARENT_DEATH_CHANNEL to the environment it prepares for each module before fork(). ModuleLoader::initialize() connects to that channel from a channel created with _NTO_CHF_COID_DISCONNECT. When the manager process ends, however it ends, the kernel destroys its channel and delivers a _PULSE_CODE_COIDDEATH pulse for that connection; the module then raises SIGTERM on itself, as PR_SET_PDEATHSIG would. If the manager is already gone when the module connects (ESRCH), it stops at once.
+
+The variable is unset after it is read, so processes the module starts do not watch the manager. Where no channel can be created, the manager keeps the one-time warning. On Linux nothing changes: parent_death_channel() and watch_parent_death() do nothing and PR_SET_PDEATHSIG is still used. Only C++ modules watch the channel; JavaScript and Python modules keep relying on the manager's shutdown paths.
+
+Tests cover the unset and malformed variable and, on QNX, a parent killed with SIGKILL whose child is told.
+
+Signed-off-by: chandrakantdubey <919chandrakant@gmail.com>
+---
+ .../framework/include/utils/parent_death.hpp  |  29 +++++
+ lib/everest/framework/lib/CMakeLists.txt      |   1 +
+ lib/everest/framework/lib/parent_death.cpp    | 111 ++++++++++++++++++
+ lib/everest/framework/lib/runtime.cpp         |  14 +++
+ lib/everest/framework/src/manager.cpp         |   6 +-
+ lib/everest/framework/src/system_unix.cpp     |  29 +++--
+ lib/everest/framework/src/system_unix.hpp     |   4 +
+ lib/everest/framework/tests/CMakeLists.txt    |   1 +
+ .../framework/tests/test_parent_death.cpp     | 101 ++++++++++++++++
+ 9 files changed, 286 insertions(+), 10 deletions(-)
+ create mode 100644 lib/everest/framework/include/utils/parent_death.hpp
+ create mode 100644 lib/everest/framework/lib/parent_death.cpp
+ create mode 100644 lib/everest/framework/tests/test_parent_death.cpp
+
+diff --git a/lib/everest/framework/include/utils/parent_death.hpp b/lib/everest/framework/include/utils/parent_death.hpp
+new file mode 100644
+index 0000000..1dfbda0
+--- /dev/null
++++ b/lib/everest/framework/include/utils/parent_death.hpp
+@@ -0,0 +1,29 @@
++// SPDX-License-Identifier: Apache-2.0
++// Copyright Pionix GmbH and Contributors to EVerest
++#pragma once
++
++#include <functional>
++#include <optional>
++#include <string>
++
++namespace Everest {
++
++/// \brief Environment variable through which the manager tells a module how to watch it on platforms without
++///        PR_SET_PDEATHSIG. Its value is "<pid>:<channel id>".
++inline constexpr auto EV_PARENT_DEATH_CHANNEL = "EV_PARENT_DEATH_CHANNEL";
++
++/// \brief Parent side. On QNX, create (once per process) a channel that child processes connect to, so that the
++///        kernel tells them when this process ends, however it ends.
++/// \return The value to export as EV_PARENT_DEATH_CHANNEL to children, or nothing if this platform has no such
++///         mechanism or the channel could not be created
++std::optional<std::string> parent_death_channel();
++
++/// \brief Child side. If EV_PARENT_DEATH_CHANNEL is set, connect to the parent's channel and call
++///        \p on_parent_death from a background thread once the parent process has ended. Unsets the variable so
++///        that processes started by this one do not watch the same parent.
++///        If the parent has already ended, \p on_parent_death is called before this function returns.
++///        Does nothing if the variable is not set.
++/// \return Error description on failure
++std::optional<std::string> watch_parent_death(std::function<void()> on_parent_death);
++
++} // namespace Everest
+diff --git a/lib/everest/framework/lib/CMakeLists.txt b/lib/everest/framework/lib/CMakeLists.txt
+index 7b11c63..db6145e 100644
+--- a/lib/everest/framework/lib/CMakeLists.txt
++++ b/lib/everest/framework/lib/CMakeLists.txt
+@@ -41,6 +41,7 @@ target_sources(framework
+         module_adapter.cpp
+         module_config.cpp
+         mqtt_abstraction_impl.cpp
++        parent_death.cpp
+         thread.cpp
+         types.cpp
+         serial.cpp
+diff --git a/lib/everest/framework/lib/parent_death.cpp b/lib/everest/framework/lib/parent_death.cpp
+new file mode 100644
+index 0000000..6fd047e
+--- /dev/null
++++ b/lib/everest/framework/lib/parent_death.cpp
+@@ -0,0 +1,111 @@
++// SPDX-License-Identifier: Apache-2.0
++// Copyright Pionix GmbH and Contributors to EVerest
++#include <utils/parent_death.hpp>
++
++#include <cerrno>
++#include <cstdlib>
++#include <cstring>
++#include <mutex>
++#include <thread>
++#include <utility>
++
++#include <unistd.h>
++
++#include <fmt/format.h>
++
++#ifdef __QNX__
++#include <sys/neutrino.h>
++#endif
++
++namespace Everest {
++
++#ifdef __QNX__
++
++// QNX has no PR_SET_PDEATHSIG. Instead, the parent owns a channel and each child holds a connection to it. When the
++// parent process ends, even through SIGKILL or a crash, the kernel destroys its channels and sends a
++// _PULSE_CODE_COIDDEATH pulse, carrying the connection id, to the channel the child created with
++// _NTO_CHF_COID_DISCONNECT.
++
++std::optional<std::string> parent_death_channel() {
++    static std::mutex mutex;
++    static pid_t owner = -1;
++    static std::optional<std::string> value;
++
++    const std::lock_guard<std::mutex> lock(mutex);
++    // A forked child inherits these statics but not the channel's ownership, so create a new channel there.
++    if (owner != getpid()) {
++        owner = getpid();
++        // Nobody receives on this channel; it only exists so that children can connect to it.
++        const int chid = ChannelCreate(0);
++        value = chid == -1 ? std::nullopt : std::optional<std::string>{fmt::format("{}:{}", owner, chid)};
++    }
++    return value;
++}
++
++std::optional<std::string> watch_parent_death(std::function<void()> on_parent_death) {
++    const char* raw = std::getenv(EV_PARENT_DEATH_CHANNEL);
++    if (raw == nullptr) {
++        return std::nullopt;
++    }
++    const std::string spec{raw};
++    unsetenv(EV_PARENT_DEATH_CHANNEL);
++
++    pid_t parent_pid = 0;
++    int parent_chid = 0;
++    char trailing = 0;
++    // NOLINTNEXTLINE(cert-err34-c): the format is ours, and the trailing %c rejects anything after the channel id
++    if (std::sscanf(spec.c_str(), "%d:%d%c", &parent_pid, &parent_chid, &trailing) != 2 or parent_pid <= 0 or
++        parent_chid < 0) {
++        return fmt::format("Malformed {}: '{}'", EV_PARENT_DEATH_CHANNEL, spec);
++    }
++
++    const int own_chid = ChannelCreate(_NTO_CHF_COID_DISCONNECT | _NTO_CHF_PRIVATE);
++    if (own_chid == -1) {
++        return fmt::format("ChannelCreate() failed ({})", strerror(errno));
++    }
++    const int coid = ConnectAttach(0, parent_pid, parent_chid, _NTO_SIDE_CHANNEL, 0);
++    if (coid == -1) {
++        const int error = errno;
++        ChannelDestroy(own_chid);
++        if (error == ESRCH) {
++            // The parent ended before we could connect.
++            on_parent_death();
++            return std::nullopt;
++        }
++        return fmt::format("ConnectAttach() to {} failed ({})", spec, strerror(error));
++    }
++
++    std::thread([own_chid, coid, on_parent_death = std::move(on_parent_death)]() {
++        for (;;) {
++            struct _pulse pulse{};
++            if (MsgReceivePulse(own_chid, &pulse, sizeof(pulse), nullptr) == -1) {
++                if (errno == EINTR) {
++                    continue;
++                }
++                return;
++            }
++            // The channel also gets a pulse for this process's other connections, e.g. file descriptors whose
++            // server ended; only ours means the parent is gone.
++            if (pulse.code == _PULSE_CODE_COIDDEATH and pulse.value.sival_int == coid) {
++                ConnectDetach(coid);
++                on_parent_death();
++                return;
++            }
++        }
++    }).detach();
++    return std::nullopt;
++}
++
++#else
++
++std::optional<std::string> parent_death_channel() {
++    return std::nullopt;
++}
++
++std::optional<std::string> watch_parent_death(std::function<void()> /*on_parent_death*/) {
++    return std::nullopt;
++}
++
++#endif
++
++} // namespace Everest
+diff --git a/lib/everest/framework/lib/runtime.cpp b/lib/everest/framework/lib/runtime.cpp
+index 428baac..2627c7b 100644
+--- a/lib/everest/framework/lib/runtime.cpp
++++ b/lib/everest/framework/lib/runtime.cpp
+@@ -16,6 +16,7 @@
+ #include <utils/error/error_manager_req.hpp>
+ #include <utils/error/error_state_monitor.hpp>
+ #include <utils/filesystem.hpp>
++#include <utils/parent_death.hpp>
+ 
+ #include <boost/program_options.hpp>
+ 
+@@ -23,6 +24,9 @@
+ #include <cstdlib>
+ #include <fstream>
+ 
++#include <signal.h>
++#include <unistd.h>
++
+ #ifdef __linux__
+ #include <sys/prctl.h>
+ #else
+@@ -701,6 +705,16 @@ int ModuleLoader::initialize() {
+                       << *capabilities_error;
+     }
+ 
++    // Where the manager cannot have the kernel signal this module when it dies (no PR_SET_PDEATHSIG), it passes a
++    // channel to watch instead; stop the same way PR_SET_PDEATHSIG would.
++    const auto parent_death_error = watch_parent_death([]() {
++        EVLOG_error << "The manager process ended, terminating";
++        kill(getpid(), SIGTERM);
++    });
++    if (parent_death_error) {
++        EVLOG_warning << "This module will keep running if the manager dies unexpectedly: " << *parent_death_error;
++    }
++
+     Date::preload_tzdb();
+ 
+     const auto start_time = std::chrono::steady_clock::now();
+diff --git a/lib/everest/framework/src/manager.cpp b/lib/everest/framework/src/manager.cpp
+index 6b845b5..687c82d 100644
+--- a/lib/everest/framework/src/manager.cpp
++++ b/lib/everest/framework/src/manager.cpp
+@@ -41,6 +41,7 @@
+ #include <utils/config/storage_userconfig.hpp>
+ #include <utils/date.hpp>
+ #include <utils/mqtt_abstraction.hpp>
++#include <utils/parent_death.hpp>
+ #include <utils/status_fifo.hpp>
+ 
+ #include "manager.hpp"
+@@ -205,7 +206,10 @@ std::string resolve_executable(const std::string& name, const ModuleEnvironment&
+ }
+ 
+ /// \brief Finish a ModuleExec: resolve the binary and keep the error message ready for the child.
+-ModuleExec make_module_exec(const std::string& bin, std::vector<std::string> arguments, const ModuleEnvironment& env) {
++ModuleExec make_module_exec(const std::string& bin, std::vector<std::string> arguments, ModuleEnvironment env) {
++    if (const auto channel = system::parent_death_channel_for_children()) {
++        env.set(EV_PARENT_DEATH_CHANNEL, *channel, true);
++    }
+     ModuleExec exec;
+     exec.path = resolve_executable(bin, env);
+     exec.error_message = fmt::format("Syscall to execve() with \"{} {}\" failed", exec.path,
+diff --git a/lib/everest/framework/src/system_unix.cpp b/lib/everest/framework/src/system_unix.cpp
+index a6ed6af..93e6f76 100644
+--- a/lib/everest/framework/src/system_unix.cpp
++++ b/lib/everest/framework/src/system_unix.cpp
+@@ -35,6 +35,7 @@ extern "C" {
+ #include <fmt/format.h>
+ 
+ #include <everest/logging.hpp>
++#include <utils/parent_death.hpp>
+ 
+ namespace Everest::system {
+ 
+@@ -142,6 +143,25 @@ void SubProcess::send_error_and_exit(const char* message, const char* detail) {
+     _exit(EXIT_FAILURE);
+ }
+ 
++std::optional<std::string> parent_death_channel_for_children() {
++#ifdef __linux__
++    // SubProcess::create() sets PR_SET_PDEATHSIG instead.
++    return std::nullopt;
++#else
++    // Without PR_SET_PDEATHSIG, the module watches a channel of ours instead (see utils/parent_death.hpp), so it
++    // still stops when we die without running our exit paths (SIGKILL, crash). Where that is unavailable too, the
++    // manager's own shutdown paths are all that stop the modules.
++    const auto channel = parent_death_channel();
++    if (not channel) {
++        static std::once_flag pdeathsig_warning;
++        std::call_once(pdeathsig_warning, [] {
++            EVLOG_warning << "Module processes are not signalled when the manager dies unexpectedly on this platform";
++        });
++    }
++    return channel;
++#endif
++}
++
+ pid_t SubProcess::check_child_executed() {
+     assert(m_pid != 0);
+ 
+@@ -196,15 +216,6 @@ SubProcess SubProcess::create(const std::string& run_as_user) {
+     const auto reading_end_fd = pipefd[0];
+     const auto writing_end_fd = pipefd[1];
+ 
+-#ifndef __linux__
+-    // QNX has no PR_SET_PDEATHSIG. Without it, a module outlives a manager that dies without running its
+-    // exit paths (SIGKILL, crash); the manager's own shutdown paths still stop the modules.
+-    static std::once_flag pdeathsig_warning;
+-    std::call_once(pdeathsig_warning, [] {
+-        EVLOG_warning << "Module processes are not signalled when the manager dies unexpectedly on this platform";
+-    });
+-#endif
+-
+     const auto parent_pid = getpid();
+ 
+     const auto pid = fork();
+diff --git a/lib/everest/framework/src/system_unix.hpp b/lib/everest/framework/src/system_unix.hpp
+index 8d7819a..d1b2538 100644
+--- a/lib/everest/framework/src/system_unix.hpp
++++ b/lib/everest/framework/src/system_unix.hpp
+@@ -49,6 +49,10 @@ private:
+ std::string set_real_user(const std::string& user_name);
+ 
+ /// \brief Poll SIGINT/SIGTERM/SIGCHLD via a signalfd (signals are blocked for regular delivery).
++/// \brief Value of EV_PARENT_DEATH_CHANNEL for the modules this process starts, so that they stop when it dies.
++///        Nothing on Linux, where SubProcess::create() uses PR_SET_PDEATHSIG, or where no channel can be created.
++std::optional<std::string> parent_death_channel_for_children();
++
+ class SignalPolling {
+ public:
+     SignalPolling();
+diff --git a/lib/everest/framework/tests/CMakeLists.txt b/lib/everest/framework/tests/CMakeLists.txt
+index b4b29b5..7c562a6 100644
+--- a/lib/everest/framework/tests/CMakeLists.txt
++++ b/lib/everest/framework/tests/CMakeLists.txt
+@@ -25,6 +25,7 @@ target_sources(${TEST_TARGET_NAME} PRIVATE
+     test_message_handler.cpp
+     test_message_handler_scaling_policy.cpp
+     test_mqtt_abstraction.cpp
++    test_parent_death.cpp
+     helpers.cpp
+ )
+ 
+diff --git a/lib/everest/framework/tests/test_parent_death.cpp b/lib/everest/framework/tests/test_parent_death.cpp
+new file mode 100644
+index 0000000..d083909
+--- /dev/null
++++ b/lib/everest/framework/tests/test_parent_death.cpp
+@@ -0,0 +1,101 @@
++// SPDX-License-Identifier: Apache-2.0
++// Copyright Pionix GmbH and Contributors to EVerest
++#include <catch2/catch_all.hpp>
++
++#include <array>
++#include <cstdlib>
++
++#include <poll.h>
++#include <signal.h>
++#include <sys/wait.h>
++#include <unistd.h>
++
++#include <utils/parent_death.hpp>
++
++SCENARIO("Watching for parent death without a channel to watch", "[parent_death]") {
++    GIVEN("No parent death channel in the environment") {
++        unsetenv(Everest::EV_PARENT_DEATH_CHANNEL);
++        WHEN("Watching for the parent's death") {
++            bool called = false;
++            const auto error = Everest::watch_parent_death([&called]() { called = true; });
++            THEN("Nothing is watched and nothing fails") {
++                CHECK_FALSE(error.has_value());
++                CHECK_FALSE(called);
++            }
++        }
++    }
++}
++
++#ifdef __QNX__
++namespace {
++constexpr int CHILD_TIMEOUT_S = 10;
++constexpr int REPORT_TIMEOUT_MS = 5000;
++constexpr int CONNECT_GRACE_US = 200000;
++constexpr char PARENT_DIED = 'D';
++} // namespace
++
++SCENARIO("Rejecting a malformed parent death channel", "[parent_death]") {
++    GIVEN("A malformed value in the environment") {
++        setenv(Everest::EV_PARENT_DEATH_CHANNEL, "12:x", 1);
++        WHEN("Watching for the parent's death") {
++            const auto error = Everest::watch_parent_death([]() {});
++            THEN("An error is reported and the variable is removed") {
++                CHECK(error.has_value());
++                CHECK(std::getenv(Everest::EV_PARENT_DEATH_CHANNEL) == nullptr);
++            }
++        }
++    }
++}
++
++SCENARIO("A child learns that its parent was killed", "[parent_death]") {
++    GIVEN("A parent with a death channel and a child watching it") {
++        std::array<int, 2> report{};
++        REQUIRE(pipe(report.data()) == 0);
++
++        // This process -> parent (forked) -> child (forked). The parent is SIGKILLed, so none of its exit paths run.
++        const pid_t parent = fork();
++        REQUIRE(parent != -1);
++        if (parent == 0) {
++            close(report[0]);
++            const auto channel = Everest::parent_death_channel();
++            if (not channel or setenv(Everest::EV_PARENT_DEATH_CHANNEL, channel->c_str(), 1) != 0) {
++                _exit(EXIT_FAILURE);
++            }
++            const pid_t child = fork();
++            if (child == 0) {
++                const int fd = report[1];
++                const auto error = Everest::watch_parent_death([fd]() {
++                    const char message = PARENT_DIED;
++                    (void)write(fd, &message, 1);
++                    _exit(EXIT_SUCCESS);
++                });
++                if (error) {
++                    _exit(EXIT_FAILURE);
++                }
++                sleep(CHILD_TIMEOUT_S);
++                _exit(EXIT_FAILURE);
++            }
++            usleep(CONNECT_GRACE_US);
++            kill(getpid(), SIGKILL);
++            _exit(EXIT_FAILURE);
++        }
++        close(report[1]);
++
++        WHEN("The parent is killed") {
++            int status = 0;
++            REQUIRE(waitpid(parent, &status, 0) == parent);
++            REQUIRE(WIFSIGNALED(status));
++            REQUIRE(WTERMSIG(status) == SIGKILL);
++
++            THEN("The child is told") {
++                pollfd pfd{report[0], POLLIN, 0};
++                REQUIRE(poll(&pfd, 1, REPORT_TIMEOUT_MS) == 1);
++                char message = 0;
++                CHECK(read(report[0], &message, 1) == 1);
++                CHECK(message == PARENT_DIED);
++            }
++        }
++        close(report[0]);
++    }
++}
++#endif
+-- 
+2.56.1
+

@@ -34,3 +34,4 @@
 0031-fix-framework-prepare-module-exec-before-fork-not-in.patch
 0032-build-io-exclude-Linux-only-tests-on-QNX.patch
 0033-feat-energy-add-the-DepotReady-departure-aware-sched.patch
+0034-feat-framework-stop-modules-when-the-manager-dies-on.patch
