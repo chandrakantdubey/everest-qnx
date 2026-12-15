@@ -1,0 +1,48 @@
+# Upstream sources fetched by scripts (never committed)
+/upstream/
+
+# Build output
+/build/
+/dist/
+/out/
+/install/
+*.o
+*.a
+*.so
+*.so.*
+
+# Dependency caches
+.cache/
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# QNX SDP, images and licenses (never committed)
+qnx800/
+output/
+*.ifs
+*.vmdk
+*.qcow2
+*.img
+*.bin
+*.kev
+licenses/
+*.lic
+
+# Editor and agent configuration
+.cursor/
+.kiro/
+.vscode/
+.idea/
+.antigravity/
+.agent/
+
+# Secrets and local notes
+.env
+.env.*
+*.pem
+*.key
+*.local.md
+notes/

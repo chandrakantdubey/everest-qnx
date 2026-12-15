@@ -1,0 +1,12 @@
+everest-qnx
+Copyright 2026 Chandrakant Dubey and contributors
+
+This project builds on EVerest (https://github.com/EVerest/EVerest),
+licensed under the Apache License 2.0. EVerest source code is not included
+in this repository. The patches in patches/everest/ modify EVerest and are
+distributed under the Apache License 2.0.
+
+QNX SDP and QNX OS binaries are not included and are not redistributed.
+
+Third-party components included in this repository:
+(none yet; add each vendored file here with its license)
