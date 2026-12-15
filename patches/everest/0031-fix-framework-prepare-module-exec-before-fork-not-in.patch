@@ -1,0 +1,374 @@
+From 595b771f923632d474c7a643a30733ed3079345e Mon Sep 17 00:00:00 2001
+From: chandrakantdubey <919chandrakant@gmail.com>
+Date: Tue, 15 Dec 2026 18:00:21 +0530
+Subject: [PATCH 31/31] fix(framework): prepare module exec before fork, not in
+ the child
+
+The manager is multithreaded, so between fork() and exec() its child may only call async-signal-safe functions. The child built the module's argv (std::vector<std::string>, fmt::format), changed its environment with setenv(), checked for a Python venv with std::filesystem and finally called execvp(). If another thread held the allocator's lock when the manager forked, the child deadlocked or aborted before exec().
+
+glibc resets its allocator locks in the child, which hides this on Linux. QNX's C library does not: on QNX 8.0 about one module start in ten died with SIGABRT or SIGSEGV, or hung until SIGKILL, and the core file showed the manager image with one thread, that is the child before exec().
+
+The manager now builds the whole exec in the parent: the resolved executable path (looked up in PATH from the module's environment, like execvp()), argv, the complete environment and the error message. The child only calls execve(). A new SubProcess::send_error_and_exit(const char*, const char*) reports an exec failure without allocating.
+
+Behaviour is otherwise unchanged: the same arguments and environment variables, with the same overwrite rules, for C++, JavaScript and Python modules.
+
+Signed-off-by: chandrakantdubey <919chandrakant@gmail.com>
+---
+ lib/everest/framework/src/manager.cpp     | 216 +++++++++++++++-------
+ lib/everest/framework/src/system_unix.cpp |  22 +++
+ lib/everest/framework/src/system_unix.hpp |   3 +
+ 3 files changed, 172 insertions(+), 69 deletions(-)
+
+diff --git a/lib/everest/framework/src/manager.cpp b/lib/everest/framework/src/manager.cpp
+index 4448675..6b845b5 100644
+--- a/lib/everest/framework/src/manager.cpp
++++ b/lib/everest/framework/src/manager.cpp
+@@ -101,46 +101,123 @@ bool is_clean_exit(int status) {
+     return WIFEXITED(status) && (WEXITSTATUS(status) == 0);
+ }
+ 
++/// \brief The environment a module will be started with, built in the manager before fork().
++class ModuleEnvironment {
++public:
++    /// \brief Start from the manager's own environment.
++    ModuleEnvironment() {
++        for (char** entry = environ; entry != nullptr and *entry != nullptr; ++entry) {
++            const std::string_view variable{*entry};
++            const auto separator = variable.find('=');
++            if (separator != std::string_view::npos) {
++                m_variables.insert_or_assign(std::string{variable.substr(0, separator)},
++                                             std::string{variable.substr(separator + 1)});
++            }
++        }
++    }
++
++    /// \brief Same semantics as setenv(): an existing value is only replaced if \p overwrite is true.
++    void set(const std::string& name, const std::string& value, bool overwrite) {
++        if (overwrite or m_variables.count(name) == 0) {
++            m_variables.insert_or_assign(name, value);
++        }
++    }
++
++    void unset(const std::string& name) {
++        m_variables.erase(name);
++    }
++
++    std::optional<std::string> get(const std::string& name) const {
++        const auto it = m_variables.find(name);
++        if (it == m_variables.end()) {
++            return std::nullopt;
++        }
++        return it->second;
++    }
++
++    std::vector<std::string> entries() const {
++        std::vector<std::string> result;
++        result.reserve(m_variables.size());
++        for (const auto& [name, value] : m_variables) {
++            result.push_back(name + "=" + value);
++        }
++        return result;
++    }
++
++private:
++    std::map<std::string, std::string> m_variables;
++};
++
++/// \brief Everything needed to exec() a module.
++///
++/// It is built before fork(): the manager is multithreaded, so between fork() and exec() its child may only call
++/// async-signal-safe functions. Allocating there (std::string, fmt::format, setenv()) can deadlock or abort the
++/// child if another thread held the allocator's lock at the fork; glibc happens to reset that lock in the child,
++/// other C libraries such as QNX's do not.
++struct ModuleExec {
++    std::string path;
++    std::vector<std::string> arguments;
++    std::vector<std::string> environment;
++    std::string error_message;
++};
++
+ /// \brief Setup common environment variables for everestjs and everestpy
+-void setup_environment(const ModuleStartInfo& module_info, const RuntimeSettings& rs,
++void setup_environment(ModuleEnvironment& env, const ModuleStartInfo& module_info, const RuntimeSettings& rs,
+                        const MQTTSettings& mqtt_settings) {
+-    setenv(EV_MODULE, module_info.name.c_str(), 1);
+-    setenv(EV_PREFIX, rs.prefix.c_str(), 0);
+-    setenv(EV_LOG_CONF_FILE, rs.logging_config_file.c_str(), 0);
+-    setenv(EV_MQTT_EVEREST_PREFIX, mqtt_settings.everest_prefix.c_str(), 0);
+-    setenv(EV_MQTT_EXTERNAL_PREFIX, mqtt_settings.external_prefix.c_str(), 0);
++    env.set(EV_MODULE, module_info.name, true);
++    env.set(EV_PREFIX, rs.prefix.string(), false);
++    env.set(EV_LOG_CONF_FILE, rs.logging_config_file.string(), false);
++    env.set(EV_MQTT_EVEREST_PREFIX, mqtt_settings.everest_prefix, false);
++    env.set(EV_MQTT_EXTERNAL_PREFIX, mqtt_settings.external_prefix, false);
+     if (mqtt_settings.uses_socket()) {
+-        setenv(EV_MQTT_BROKER_SOCKET_PATH, mqtt_settings.broker_socket_path.c_str(), 0);
++        env.set(EV_MQTT_BROKER_SOCKET_PATH, mqtt_settings.broker_socket_path, false);
+     } else {
+-        setenv(EV_MQTT_BROKER_HOST, mqtt_settings.broker_host.c_str(), 0);
+-        setenv(EV_MQTT_BROKER_PORT, std::to_string(mqtt_settings.broker_port).c_str(), 0);
++        env.set(EV_MQTT_BROKER_HOST, mqtt_settings.broker_host, false);
++        env.set(EV_MQTT_BROKER_PORT, std::to_string(mqtt_settings.broker_port), false);
+     }
+ 
+     if (rs.validate_schema) {
+-        setenv(EV_VALIDATE_SCHEMA, "1", 1);
++        env.set(EV_VALIDATE_SCHEMA, "1", true);
+     }
+ }
+ 
+-/// \brief Execute a module process and report exec failures to parent.
+-static void exec_module_binary(const std::string& bin, std::vector<std::string>& arguments,
+-                               system::SubProcess& proc_handle) {
+-    // Convert the argument list to the format required by `execv*()`.
+-    std::vector<char*> argv_list(arguments.size() + 1);
+-    std::transform(arguments.begin(), arguments.end(), argv_list.begin(), [](auto& value) { return value.data(); });
+-    argv_list.back() = nullptr; // Add a null terminator
+-
+-    // Execute the module binary, replacing the current process.
+-    execvp(bin.c_str(), argv_list.data());
++/// \brief Find \p name the way execvp() would, using PATH from the module's environment.
++std::string resolve_executable(const std::string& name, const ModuleEnvironment& env) {
++    if (name.find('/') != std::string::npos) {
++        return name;
++    }
++    const auto path = env.get("PATH").value_or("/usr/bin:/bin");
++    std::string_view rest{path};
++    while (true) {
++        const auto separator = rest.find(':');
++        const auto dir = rest.substr(0, separator);
++        const auto candidate = (dir.empty() ? fs::path{"."} : fs::path{std::string{dir}}) / name;
++        if (access(candidate.c_str(), X_OK) == 0) {
++            return candidate.string();
++        }
++        if (separator == std::string_view::npos) {
++            break;
++        }
++        rest.remove_prefix(separator + 1);
++    }
++    // Not found: execve() reports ENOENT, which the error message then shows.
++    return name;
++}
+ 
+-    // `execv()` failed, notify the parent process and exit.
+-    const auto msg = fmt::format("Syscall to execv() with \"{} {}\" failed ({})", bin,
+-                                 fmt::join(arguments.begin() + 1, arguments.end(), " "), strerror(errno));
+-    proc_handle.send_error_and_exit(msg);
++/// \brief Finish a ModuleExec: resolve the binary and keep the error message ready for the child.
++ModuleExec make_module_exec(const std::string& bin, std::vector<std::string> arguments, const ModuleEnvironment& env) {
++    ModuleExec exec;
++    exec.path = resolve_executable(bin, env);
++    exec.error_message = fmt::format("Syscall to execve() with \"{} {}\" failed", exec.path,
++                                     fmt::join(arguments.begin() + 1, arguments.end(), " "));
++    exec.arguments = std::move(arguments);
++    exec.environment = env.entries();
++    return exec;
+ }
+ 
+-/// \brief Build argv and execute a C++ module binary.
+-void exec_cpp_module(system::SubProcess& proc_handle, const ModuleStartInfo& module_info, const RuntimeSettings& rs,
+-                     const MQTTSettings& mqtt_settings) {
++/// \brief Build argv for a C++ module binary.
++ModuleExec prepare_cpp_module(const ModuleStartInfo& module_info, const RuntimeSettings& rs,
++                              const MQTTSettings& mqtt_settings) {
+     std::vector<std::string> arguments = {
+         module_info.printable_name,
+         "--prefix",
+@@ -161,16 +238,18 @@ void exec_cpp_module(system::SubProcess& proc_handle, const ModuleStartInfo& mod
+                                            std::to_string(mqtt_settings.broker_port)});
+     }
+ 
+-    exec_module_binary(module_info.path.string(), arguments, proc_handle);
++    return make_module_exec(module_info.path.string(), std::move(arguments), ModuleEnvironment{});
+ }
+ 
+-/// \brief Prepare environment and execute a JavaScript module via node.
+-void exec_javascript_module(system::SubProcess& proc_handle, const ModuleStartInfo& module_info,
+-                            const RuntimeSettings& rs, const MQTTSettings& mqtt_settings) {
++/// \brief Prepare environment and argv for a JavaScript module run by node.
++ModuleExec prepare_javascript_module(const ModuleStartInfo& module_info, const RuntimeSettings& rs,
++                                     const MQTTSettings& mqtt_settings) {
++    ModuleEnvironment env;
+     // FIXME (aw): everest directory layout
+     const auto node_modules_path = rs.prefix / defaults::lib_dir() / defaults::NAMESPACE / "node_modules";
+-    setenv("NODE_PATH", node_modules_path.c_str(), 0);
+-    setup_environment(module_info, rs, mqtt_settings);
++    env.set("NODE_PATH", node_modules_path.string(), false);
++
++    setup_environment(env, module_info, rs, mqtt_settings);
+ 
+     std::vector<std::string> arguments = {
+         "node",
+@@ -178,21 +257,21 @@ void exec_javascript_module(system::SubProcess& proc_handle, const ModuleStartIn
+         module_info.path.string(),
+     };
+ 
+-    exec_module_binary("node", arguments, proc_handle);
++    return make_module_exec("node", std::move(arguments), env);
+ }
+ 
+-/// \brief Prepare environment and execute a Python module.
+-void exec_python_module(system::SubProcess& proc_handle, const ModuleStartInfo& module_info, const RuntimeSettings& rs,
+-                        const MQTTSettings& mqtt_settings) {
+-    setup_environment(module_info, rs, mqtt_settings);
++/// \brief Prepare environment and argv for a Python module.
++ModuleExec prepare_python_module(const ModuleStartInfo& module_info, const RuntimeSettings& rs,
++                                 const MQTTSettings& mqtt_settings) {
++    ModuleEnvironment env;
++    setup_environment(env, module_info, rs, mqtt_settings);
+ 
+     // Prepend the everestpy path to $PYTHONPATH. This ensures modules can always find everestpy.
+     const auto everestpy_path = rs.prefix / defaults::lib_dir() / defaults::NAMESPACE / "everestpy";
+-    if (const auto prev_pythonpath = std::getenv("PYTHONPATH")) {
+-        const auto pythonpath = fmt::format("{}:{}", everestpy_path.string(), prev_pythonpath);
+-        setenv("PYTHONPATH", pythonpath.c_str(), 1);
++    if (const auto prev_pythonpath = env.get("PYTHONPATH")) {
++        env.set("PYTHONPATH", fmt::format("{}:{}", everestpy_path.string(), *prev_pythonpath), true);
+     } else {
+-        setenv("PYTHONPATH", everestpy_path.c_str(), 1);
++        env.set("PYTHONPATH", everestpy_path.string(), true);
+     }
+ 
+     std::string python_binary = "python3";
+@@ -205,42 +284,42 @@ void exec_python_module(system::SubProcess& proc_handle, const ModuleStartInfo&
+         if (fs::exists(venv_python)) {
+             // Activate the virtual environment. This approximates the behaviour of the `.venv/bin/activate` script.
+             python_binary = venv_python.string();
+-            setenv("VIRTUAL_ENV", venv_dir.c_str(), 1);
+-            setenv("VIRTUAL_ENV_PROMPT", "venv", 1);
+-            unsetenv("PYTHONHOME");
+-
+-            if (const auto prev_path = std::getenv("PATH")) {
+-                const auto path = fmt::format("{}:{}", venv_bin_dir.string(), prev_path);
+-                setenv("PATH", path.c_str(), 1);
++            env.set("VIRTUAL_ENV", venv_dir.string(), true);
++            env.set("VIRTUAL_ENV_PROMPT", "venv", true);
++            env.unset("PYTHONHOME");
++            if (const auto prev_path = env.get("PATH")) {
++                env.set("PATH", fmt::format("{}:{}", venv_bin_dir.string(), *prev_path), true);
+             } else {
+-                setenv("PATH", venv_bin_dir.c_str(), 1);
++                env.set("PATH", venv_bin_dir.string(), true);
+             }
+         }
+     }
+ 
+-    std::vector<std::string> arguments = {python_binary, module_info.path.c_str()};
+-    exec_module_binary(python_binary, arguments, proc_handle);
++    std::vector<std::string> arguments = {python_binary, module_info.path.string()};
++    return make_module_exec(python_binary, std::move(arguments), env);
+ }
+ 
+-/// \brief Dispatch module execution to the language-specific executor.
+-void exec_module(const RuntimeSettings& rs, const MQTTSettings& mqtt_settings, const ModuleStartInfo& module,
+-                 system::SubProcess& proc_handle) {
++/// \brief Dispatch to the language-specific preparation.
++ModuleExec prepare_module(const RuntimeSettings& rs, const MQTTSettings& mqtt_settings, const ModuleStartInfo& module) {
+     switch (module.language) {
+     case ModuleStartInfo::Language::cpp:
+-        exec_cpp_module(proc_handle, module, rs, mqtt_settings);
+-        break;
++        return prepare_cpp_module(module, rs, mqtt_settings);
+     case ModuleStartInfo::Language::javascript:
+-        exec_javascript_module(proc_handle, module, rs, mqtt_settings);
+-        break;
++        return prepare_javascript_module(module, rs, mqtt_settings);
+     case ModuleStartInfo::Language::python:
+-        exec_python_module(proc_handle, module, rs, mqtt_settings);
+-        break;
++        return prepare_python_module(module, rs, mqtt_settings);
+     default:
+         throw std::logic_error("Module language not in enum");
+-        break;
+     }
+ }
+ 
++/// \brief Pointers into \p values, null terminated, as execve() expects.
++std::vector<char*> to_exec_array(std::vector<std::string>& values) {
++    std::vector<char*> result(values.size() + 1, nullptr);
++    std::transform(values.begin(), values.end(), result.begin(), [](auto& value) { return value.data(); });
++    return result;
++}
++
+ /// \brief Spawn configured module processes, recording each pid in \p started_modules as it is forked.
+ ///
+ /// Records into the caller's map instead of returning one: SubProcess::create() and
+@@ -249,22 +328,21 @@ void exec_module(const RuntimeSettings& rs, const MQTTSettings& mqtt_settings, c
+ void spawn_modules(const std::vector<ModuleStartInfo>& modules, const ManagerSettings& ms,
+                    std::map<pid_t, std::string>& started_modules) {
+     const auto& rs = ms.runtime_settings;
+-
+     for (const auto& module : modules) {
++        // Everything the child needs is allocated here, before fork(); see ModuleExec.
++        auto exec = prepare_module(rs, ms.mqtt_settings, module);
++        auto argv = to_exec_array(exec.arguments);
++        auto envp = to_exec_array(exec.environment);
+ 
+         auto proc_handle = system::SubProcess::create(ms.run_as_user);
+ 
+         if (proc_handle.is_child()) {
+-            try {
+-                exec_module(rs, ms.mqtt_settings, module, proc_handle);
+-            } catch (const std::exception& err) {
+-                proc_handle.send_error_and_exit(err.what());
+-            }
++            execve(exec.path.c_str(), argv.data(), envp.data());
++            proc_handle.send_error_and_exit(exec.error_message.c_str(), strerror(errno));
+         }
+ 
+         // we can only come here, if we're the parent!
+         const auto child_pid = proc_handle.check_child_executed();
+-
+         EVLOG_debug << fmt::format("Forked module {} with pid: {}", module.name, child_pid);
+         started_modules[child_pid] = module.name;
+     }
+diff --git a/lib/everest/framework/src/system_unix.cpp b/lib/everest/framework/src/system_unix.cpp
+index 3d1d26e..a6ed6af 100644
+--- a/lib/everest/framework/src/system_unix.cpp
++++ b/lib/everest/framework/src/system_unix.cpp
+@@ -120,6 +120,28 @@ void SubProcess::send_error_and_exit(const std::string& message) {
+     _exit(EXIT_FAILURE);
+ }
+ 
++void SubProcess::send_error_and_exit(const char* message, const char* detail) {
++    assert(m_pid == 0);
++
++    // One write(), since the parent reads the message with a single read(). No allocation: this runs between fork()
++    // and exec().
++    std::array<char, 1024> buffer{};
++    const auto capacity = std::min(buffer.size(), MAX_PIPE_MESSAGE_SIZE) - 1;
++    std::size_t length = 0;
++    const auto append = [&buffer, &length, capacity](const char* text) {
++        for (; text != nullptr and *text != '\0' and length < capacity; ++text) {
++            buffer[length++] = *text;
++        }
++    };
++    append(message);
++    append(" (");
++    append(detail);
++    append(")");
++    [[maybe_unused]] auto _write = write(m_fd, buffer.data(), length);
++    close(m_fd);
++    _exit(EXIT_FAILURE);
++}
++
+ pid_t SubProcess::check_child_executed() {
+     assert(m_pid != 0);
+ 
+diff --git a/lib/everest/framework/src/system_unix.hpp b/lib/everest/framework/src/system_unix.hpp
+index ccf8df2..8d7819a 100644
+--- a/lib/everest/framework/src/system_unix.hpp
++++ b/lib/everest/framework/src/system_unix.hpp
+@@ -28,6 +28,9 @@ public:
+     /// \brief Child side only: write \p message to the parent and _exit(EXIT_FAILURE).
+     void send_error_and_exit(const std::string& message);
+ 
++    /// \brief Same as above without allocating, for use between fork() and exec(): sends "<message> (<detail>)".
++    [[noreturn]] void send_error_and_exit(const char* message, const char* detail);
++
+     /// \brief Parent side only: block until the child either exec()s (pipe closes) or reports an error.
+     /// \return Child pid on success.
+     pid_t check_child_executed();
+-- 
+2.56.1
+

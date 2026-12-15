@@ -28,10 +28,7 @@ history at that time.
 
 ## Known problems
 
-- **Start-up crash, about 2 in 7 starts.** Shortly after start, one module dies (`auth` with SIGSEGV in
-  `manager-run2.log`, `token_validator` in `startup-repeat/try2.clean.log`), and the manager shuts
-  everything down. The other starts reached `Charging` (`startup-repeat/try{1,3,4,5}`). The cause is not
-  known yet: no core file was written for these crashes, so there is no backtrace.
+- **Start-up crash, about 2 in 7 starts (fixed by patch 0031).** One module died shortly after start and the manager shut everything down. Core files (the dumper writes them to `~/cores` for uid >= 1000) showed the manager image with one thread: the forked child, aborting in `malloc` before `exec()`. See patch 0031 in `docs/PORTING.md`. These logs were taken before it.
 - **manager segfaults at exit** after `EVerest manager is exiting` on SIGINT (`Memory fault` on the
   console, `manager.core`). The modules are ended with SIGTERM (`signal=15`) instead of shutting down by
   themselves.

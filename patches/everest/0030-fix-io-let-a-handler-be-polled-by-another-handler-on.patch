@@ -1,29 +1,33 @@
-From a77ddf9b51a4bfc4aad9105cd704b27d11eb59df Mon Sep 17 00:00:00 2001
+From e73dcec6b508802b02c6d3ec75ce16d556d1123c Mon Sep 17 00:00:00 2001
 From: Chandrakant Dubey <919chandrakant@gmail.com>
 Date: Tue, 15 Dec 2026 16:58:19 +0530
-Subject: [PATCH] fix(io): let a handler be polled by another handler on QNX
+Subject: [PATCH 30/31] fix(io): let a handler be polled by another handler on
+ QNX
 
 fd_event_sync_interface and register_event_handler(fd_event_handler*) add a handler's epoll descriptor to another epoll set. QNX 8.0's epoll cannot be nested: the outer epoll_wait never reports the inner set as ready and ignores its timeout. The MQTT client in the framework is polled this way, so no module ever sent its MQTT CONNECT.
 
 On QNX get_poll_fd() now returns an eventfd. A watcher thread, started on the first get_poll_fd() call, waits on the epoll set and signals the eventfd when it has events. It is re-armed after each poll has dispatched, so the eventfd stays ready only while events are unhandled, as the epoll descriptor does on Linux. An epoll_ctl() in one thread does not wake an epoll_wait() in another on QNX, so every change of the set also wakes the watcher. Linux keeps returning the epoll descriptor; the only change there is one more slot in the event array.
 
+The epoll_wait() buffer now has a fixed size and is never resized. get_poll_fd() starts the watcher on whichever thread asks first, possibly while another thread is in epoll_wait(); resizing the buffer then freed memory the kernel was writing to, which corrupted the heap (malloc aborted in unlink_first_small_chunk, often in a module's forked child). The watcher start is now done once and published atomically.
+
 The new test hangs on QNX without this change.
 
 Signed-off-by: chandrakantdubey <919chandrakant@gmail.com>
 ---
- lib/everest/io/src/event/fd_event_handler.cpp | 163 +++++++++++++++++-
+ lib/everest/io/src/event/fd_event_handler.cpp | 178 +++++++++++++++++-
  lib/everest/io/test/fd_event_handler_test.cpp |  24 +++
- 2 files changed, 185 insertions(+), 2 deletions(-)
+ 2 files changed, 197 insertions(+), 5 deletions(-)
 
 diff --git a/lib/everest/io/src/event/fd_event_handler.cpp b/lib/everest/io/src/event/fd_event_handler.cpp
-index ac366dd..373bc3d 100644
+index ac366dd..f154f48 100644
 --- a/lib/everest/io/src/event/fd_event_handler.cpp
 +++ b/lib/everest/io/src/event/fd_event_handler.cpp
-@@ -17,6 +17,16 @@
+@@ -17,6 +17,17 @@
  #include <poll.h>
  #include <sys/epoll.h>
  
 +#ifdef __QNX__
++#include <atomic>
 +#include <condition_variable>
 +#include <cstdint>
 +#include <mutex>
@@ -36,7 +40,19 @@ index ac366dd..373bc3d 100644
  // Some epoll implementations, for example QNX 8.0's, do not define EPOLLRDHUP. With 0 the
  // read_hungup event is never requested or reported there; a peer that closes its write side
  // is then seen as EPOLLHUP or as a zero-length read, which callers already handle.
-@@ -98,6 +108,20 @@ public:
+@@ -92,12 +103,31 @@ bool operator&(std::set<poll_events> const& lhs, poll_events rhs) {
+ 
+ class EventHandlerMap {
+ public:
+-    EventHandlerMap() : m_epoll_fd(epoll_create1(0)) {
++    // The event buffer has a fixed size and never moves. epoll_wait() writes into it while other threads may
++    // register descriptors or, on QNX, start the watcher; resizing it then would free the memory the kernel is
++    // writing to. More ready descriptors than this are reported by the next poll, as epoll is level-triggered.
++    static constexpr std::size_t MAX_EVENTS_PER_POLL = 64;
++
++    EventHandlerMap() : m_pollfds(MAX_EVENTS_PER_POLL), m_epoll_fd(epoll_create1(0)) {
+         if (not m_epoll_fd.is_fd()) {
+             ::perror("epoll_create");
          }
      }
  
@@ -57,13 +73,14 @@ index ac366dd..373bc3d 100644
      bool add(int fd, fd_event_handler::event_handler_type handler, fd_event_handler::event_list const& events) {
          epoll_event event;
          event.events = sum_events(events);
-@@ -107,13 +131,16 @@ public:
+@@ -105,15 +135,15 @@ public:
+         auto result = epoll_ctl(m_epoll_fd, EPOLL_CTL_ADD, fd, &event) == 0;
+         if (result) {
              m_event_map[fd] = {std::move(handler), event};
-             // Never shrinks, so a handler cannot destroy an entry of the array the running poll
-             // is dispatching. epoll_wait accepts a maxevents larger than the descriptor count.
+-            // Never shrinks, so a handler cannot destroy an entry of the array the running poll
+-            // is dispatching. epoll_wait accepts a maxevents larger than the descriptor count.
 -            m_pollfds.resize(std::max(m_pollfds.size(), m_event_map.size()));
-+            // One extra slot for the watcher's wake descriptor on QNX.
-+            m_pollfds.resize(std::max(m_pollfds.size(), m_event_map.size() + 1));
++            // m_pollfds is not resized here: see MAX_EVENTS_PER_POLL.
 +            wake_watcher();
          }
          return result;
@@ -75,7 +92,7 @@ index ac366dd..373bc3d 100644
          auto handler_removed = m_event_map.count(fd) != 0;
          if (handler_removed) {
              m_event_map.erase(fd);
-@@ -176,6 +203,57 @@ public:
+@@ -176,6 +206,57 @@ public:
          return static_cast<int>(m_epoll_fd);
      }
  
@@ -99,7 +116,7 @@ index ac366dd..373bc3d 100644
 +    // Called after a poll has dispatched its events.
 +    void after_poll() {
 +#ifdef __QNX__
-+        if (not m_watcher.joinable()) {
++        if (not m_watch_started.load(std::memory_order_acquire)) {
 +            return;
 +        }
 +        std::uint64_t value{0};
@@ -115,7 +132,7 @@ index ac366dd..373bc3d 100644
 +
 +    bool is_internal(int fd) const {
 +#ifdef __QNX__
-+        return m_wake_fd.is_fd() and fd == static_cast<int>(m_wake_fd);
++        return m_watch_started.load(std::memory_order_acquire) and fd == static_cast<int>(m_wake_fd);
 +#else
 +        (void)fd;
 +        return false;
@@ -133,7 +150,7 @@ index ac366dd..373bc3d 100644
  private:
      using event_state = std::tuple<fd_event_handler::event_handler_type, epoll_event>;
      bool modify(int fd, fd_event_handler::event_list const& events,
-@@ -186,6 +264,7 @@ private:
+@@ -186,6 +267,7 @@ private:
              auto backup = event.events;
              event.events = event_action(backup, events);
              result = epoll_ctl(m_epoll_fd, EPOLL_CTL_MOD, fd, &event) == 0;
@@ -141,7 +158,7 @@ index ac366dd..373bc3d 100644
              if (not result) {
                  event.events = backup;
              }
-@@ -193,9 +272,83 @@ private:
+@@ -193,9 +275,89 @@ private:
          return result;
      }
  
@@ -149,7 +166,7 @@ index ac366dd..373bc3d 100644
 +    // change of the set wakes the watcher, which then waits again on the changed set.
 +    void wake_watcher() {
 +#ifdef __QNX__
-+        if (m_wake_fd.is_fd()) {
++        if (m_watch_started.load(std::memory_order_acquire)) {
 +            std::uint64_t const one{1};
 +            [[maybe_unused]] auto const written = ::write(m_wake_fd, &one, sizeof(one));
 +        }
@@ -157,26 +174,30 @@ index ac366dd..373bc3d 100644
 +    }
 +
 +#ifdef __QNX__
++    // Runs on whichever thread first asks for the readiness descriptor, possibly while another thread polls
++    // this set, so it touches nothing the poll uses and publishes the watcher only once it is complete.
 +    void start_watcher() {
-+        if (m_watcher.joinable()) {
-+            return;
-+        }
-+        m_ready_fd = unique_fd(eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC));
-+        m_wake_fd = unique_fd(eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC));
-+        if (not m_ready_fd.is_fd() or not m_wake_fd.is_fd()) {
-+            ::perror("eventfd");
-+            return;
-+        }
-+        epoll_event wake{};
-+        wake.events = EPOLLIN;
-+        wake.data.fd = static_cast<int>(m_wake_fd);
-+        if (epoll_ctl(m_epoll_fd, EPOLL_CTL_ADD, static_cast<int>(m_wake_fd), &wake) != 0) {
-+            ::perror("epoll_ctl");
-+            return;
-+        }
-+        m_pollfds.resize(std::max(m_pollfds.size(), m_event_map.size() + 1));
-+        m_watch_armed = true;
-+        m_watcher = std::thread([this] { watch(); });
++        std::call_once(m_watch_once, [this] {
++            m_ready_fd = unique_fd(eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC));
++            m_wake_fd = unique_fd(eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC));
++            if (not m_ready_fd.is_fd() or not m_wake_fd.is_fd()) {
++                ::perror("eventfd");
++                return;
++            }
++            epoll_event wake{};
++            wake.events = EPOLLIN;
++            wake.data.fd = static_cast<int>(m_wake_fd);
++            if (epoll_ctl(m_epoll_fd, EPOLL_CTL_ADD, static_cast<int>(m_wake_fd), &wake) != 0) {
++                ::perror("epoll_ctl");
++                return;
++            }
++            {
++                std::lock_guard<std::mutex> lock(m_watch_mutex);
++                m_watch_armed = true;
++            }
++            m_watcher = std::thread([this] { watch(); });
++            m_watch_started.store(true, std::memory_order_release);
++        });
 +    }
 +
 +    void watch() {
@@ -221,11 +242,13 @@ index ac366dd..373bc3d 100644
 +    std::condition_variable m_watch_cv;
 +    bool m_watch_armed{false};
 +    bool m_watch_stop{false};
++    std::once_flag m_watch_once;
++    std::atomic<bool> m_watch_started{false};
 +#endif
  };
  
  // Runs before any member, so every outstanding record is inert before the epoll descriptor closes.
-@@ -386,6 +539,10 @@ bool fd_event_handler::poll_impl(int timeout_ms) {
+@@ -386,6 +548,10 @@ bool fd_event_handler::poll_impl(int timeout_ms) {
      if (status > 0) {
          for (int i = 0; i < status; ++i) {
              auto const item = pollfds[i];
@@ -236,7 +259,7 @@ index ac366dd..373bc3d 100644
              // A handler may unregister any descriptor, including one later in this batch.
              // Such an entry has no handler left to call and must not be dispatched.
              if (not m_handlers->exists(item.data.fd)) {
-@@ -394,13 +551,15 @@ bool fd_event_handler::poll_impl(int timeout_ms) {
+@@ -394,13 +560,15 @@ bool fd_event_handler::poll_impl(int timeout_ms) {
              auto const handler = m_handlers->get(item.data.fd);
              handler(bitmask_to_poll_events(item.events));
          }
