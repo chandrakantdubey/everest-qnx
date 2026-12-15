@@ -22,6 +22,7 @@ Bring [EVerest](https://github.com/EVerest/EVerest), the Linux Foundation Energy
 
 | Path | Contents |
 |---|---|
+| `depotready/` | Standalone departure-aware charging planner (C++17, no EVerest dependency) |
 | `scripts/` | Fetch EVerest, apply patches, build for Linux and QNX, deploy to a QNX target, run the simulated site |
 | `cmake/` | CMake toolchain files for QNX 8.0 (x86_64, aarch64le) |
 | `patches/everest/` | Our changes to EVerest, one logical change per patch |
