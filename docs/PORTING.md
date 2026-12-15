@@ -40,7 +40,7 @@ The event loop works on QNX: `event_fd`, `timer_fd`, `fd_event_client`, `fd_even
 | 0013 | `framework/include/framework/runtime.hpp`, `lib/runtime.cpp` | Drop `sys/prctl.h` from the header; `runtime.cpp` includes it on Linux and calls `pthread_setname_np(pthread_self(), ...)` elsewhere | The header used nothing from it. `prctl(PR_SET_NAME)` has no QNX equivalent; `pthread_setname_np` is declared in the guest's `pthread.h`. | Yes |
 | 0014 | `framework/lib/capabilities.cpp` | Linux capability code only on Linux; elsewhere non-root gets the error "Linux capabilities are not supported on this platform" | `linux/capability.h`, `SYS_capget` and `PR_CAP_AMBIENT` do not exist. QNX has abilities (`procmgr_ability` in `sys/procmgr.h`), a different model, not mapped. `ModuleLoader` only logs the error as a warning. Test added. | Yes |
 | 0015 | `framework/src/system_unix.cpp` | `pipe2()` without `O_DIRECT` where it is undefined | QNX has no `O_DIRECT`. The exec handshake is one short write read by one `read()`; packet mode is not needed. | Yes |
-| 0016 | `framework/src/system_unix.cpp` | No `PR_SET_PDEATHSIG` off Linux; one warning is logged in the manager | QNX has no equivalent. Design: the manager already calls it a backstop; its shutdown paths and `ModuleProcessGuard` stop modules. **A module outlives a manager that is killed or crashes.** Not silent: `SubProcess::create()` logs once. A possible later fix is a pipe from the manager that modules watch for EOF. | Yes |
+| 0016 | `framework/src/system_unix.cpp` | No `PR_SET_PDEATHSIG` off Linux; one warning is logged in the manager | QNX has no equivalent. Design: the manager already calls it a backstop; its shutdown paths and `ModuleProcessGuard` stop modules. **A module outlives a manager that is killed or crashes.** Not silent: `SubProcess::create()` logs once. Patch 0026 closes the gap on QNX; the warning stays as the fallback where no channel can be created. | Yes |
 | 0017 | `framework/lib/serial.cpp` | `#include <sstream>`, `<iomanip>` | Used but only reached through libstdc++ internals. | Yes |
 | 0018 | `framework/lib/serial.cpp` | `B230400` case only if defined; `CRTSCTS` replaced by `IHFLOW \| OHFLOW` | QNX `termios.h` stops at `B115200`, so 230400 baud is reported as unsupported. QNX names the hardware flow control bits `IHFLOW`/`OHFLOW` (Boost.Asio uses them the same way). | Yes |
 | 0019 | `tls/src/tls.cpp` | `SA_RESTART` only where defined | QNX `signal.h` has it commented out ("not supported yet"). The handler only has to interrupt `poll()`, which returns `EINTR` either way. Not run on QNX. | Yes |
@@ -50,8 +50,21 @@ The event loop works on QNX: `event_fd`, `timer_fd`, `fd_event_client`, `fd_even
 | 0023 | `io/src/CMakeLists.txt` | Leave CAN, netlink (including `link_tracker`, `peer_liveness`) and TUN/TAP sources out when `CMAKE_SYSTEM_NAME` is `QNX` | They include `linux/can.h`, `linux/netlink.h` etc. `link_tracker` and `peer_liveness` compile but need symbols of the excluded files, so an executable fails to link with `--no-allow-shlib-undefined`. The io tests that use them still need excluding (issue: io unit tests on QNX). | Yes |
 | 0024 | `io/src/event/timer_fd.cpp` | `extern "C"` around `<sys/timerfd.h>` on QNX | That header has no C++ guard (`epoll.h`, `eventfd.h` do), so the mangled `timerfd_create(int, int)` was referenced. | Yes |
 | 0025 | `io/src/CMakeLists.txt` | Link `epoll`, `eventfd`, `timerfd` on QNX | These live in separate libraries on QNX, not in libc. | Yes |
+| 0026 | `framework/include/utils/parent_death.hpp`, `lib/parent_death.cpp`, `lib/runtime.cpp`, `src/system_unix.cpp` | On QNX the manager exports a channel as `EV_PARENT_DEATH_CHANNEL`; each C++ module connects to it and gets a `_PULSE_CODE_COIDDEATH` pulse when the manager ends, then raises `SIGTERM` on itself | Replaces `PR_SET_PDEATHSIG` with QNX message passing (see below). Linux unchanged. JavaScript and Python modules do not watch the channel yet. Test added. | Yes |
 
 The series compiles with no warnings at `-Wall -Wextra` on both Linux (GCC 16) and QNX. `socket/socket.cpp` was checked on QNX with `g++ -std=c++17 -Wall -Wextra -fsyntax-only` (was 23 errors, now none).
+
+## Modules stop when the manager dies (patch 0026)
+
+On Linux the manager forks each module with `prctl(PR_SET_PDEATHSIG, SIGTERM)`, so the kernel signals the module if the manager is killed or crashes. QNX has no such call. It has something better suited: the kernel tracks every connection to a channel, and tells the connecting process when the channel's owner goes away.
+
+1. The manager creates one channel (`ChannelCreate(0)`) and exports `EV_PARENT_DEATH_CHANNEL=<pid>:<chid>` to each module it forks. Nobody receives on that channel.
+2. `ModuleLoader::initialize()` in the module creates its own channel with `_NTO_CHF_COID_DISCONNECT | _NTO_CHF_PRIVATE`, connects to the manager's channel with `ConnectAttach(..., _NTO_SIDE_CHANNEL, 0)`, and starts one thread blocked in `MsgReceivePulse()`.
+3. When the manager process ends, for any reason including `SIGKILL`, the kernel destroys its channel and delivers `_PULSE_CODE_COIDDEATH` with our connection id. The module logs "The manager process ended, terminating" and raises `SIGTERM` on itself, the same signal `PR_SET_PDEATHSIG` would send.
+
+The thread ignores `COIDDEATH` pulses for the module's other connections (file descriptors are connections on QNX too). If `ConnectAttach()` fails with `ESRCH`, the manager is already gone and the module stops at once, like the existing `getppid()` check. `PROCMGR_EVENT_PROCESS_DEATH` was not used: it reports every process death and needs a privileged ability.
+
+Measured on QNX 8.0 (QEMU x86_64, 4 vCPU, under build load): the child receives the pulse 3.6 to 6.9 ms after `kill -9` of its parent, in five runs; the figure includes the time the shell takes to run `kill`.
 
 ## Still to do
 

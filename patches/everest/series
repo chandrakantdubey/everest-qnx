@@ -26,3 +26,4 @@
 0023-build-io-leave-SocketCAN-netlink-and-TUN-TAP-out-of-.patch
 0024-fix-io-declare-the-timerfd-functions-with-C-linkage-.patch
 0025-build-io-link-libepoll-libeventfd-and-libtimerfd-on-.patch
+0026-feat-framework-stop-modules-when-the-manager-dies-on.patch
