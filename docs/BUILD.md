@@ -146,7 +146,7 @@ Verified result (`docs/PORTING.md`, PR `#7`, PR `#10`):
 
 - 30 of 42 files in `lib/everest/io/src` compile unchanged; 4 more (`event/fd_event_handler.cpp`, `mdns/mdns.cpp`, `serial/serial.cpp`, `socket/socket.cpp`) compile with 0 warnings after patches `0001`–`0011` (`socket.cpp` syntax check: 23 errors before, 0 errors after).
 - Linking `socket.cpp` with a test binary on the QNX guest (`PR #10`) verified TCP/UDP loopback, `get_mac_address("vtnet0") == 52:54:00:cf:bf:ed`, runtime error paths for raw/TAP/`TCP_USER_TIMEOUT`, and `[  PASSED  ] 2 tests.` for the new `platform_socket_test.*` cases.
-- **TODO (needs a QNX run):** Link and execute the full `everest_io_tests` binary on QNX once the C++ linkage issue on `timerfd_create(int, int)` in `timer_fd.cpp` is resolved and Linux-only CAN/netlink/TUN sources are excluded in CMake.
+- **TODO (needs a QNX run):** Link and execute the full `everest_io_tests` binary on QNX once `<sys/timerfd.h>` is wrapped in `extern "C"` for C++ (`timer_fd.cpp`), linked with `-lepoll -leventfd -ltimerfd -lsocket`, and Linux-only CAN/netlink/TUN sources are excluded in CMake.
 
 ---
 

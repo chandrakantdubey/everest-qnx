@@ -99,7 +99,25 @@ Measured results on QNX 8.0 (`8.0.5` package set, `qnx-fd-notify-dev` installed)
 | `prctl` (`PR_SET_NAME`, `PR_SET_PDEATHSIG`, `PR_CAP_AMBIENT`), `<linux/capability.h>`, `CLOCK_BOOTTIME`, `CLOCK_MONOTONIC_COARSE` | **MISSING** | Process control and time helpers (`lib/everest/framework`, `helpers`) |
 | `AF_PACKET`, `<linux/if_packet.h>`, `SIOCGIFHWADDR`, `/dev/net/tun`, `<linux/if_tun.h>`, `<linux/can.h>`, `<linux/netlink.h>` | **MISSING** | Linux-only hardware/virtual interfaces |
 
-> **TODO (needs a QNX run):** Capture and paste the verbatim 33-line `OK` / `MISSING` stdout from `sh /tmp/probe-linux-apis.sh` once re-run on the guest.
+Observed output on the QNX 8.0.0 guest after `apk add qnx-fd-notify-dev` (first 15 of 33 lines from `sh /tmp/probe-linux-apis.sh`; full 33-API results are in `docs/porting-inventory.md`):
+
+```text
+OK      epoll_create1/epoll_ctl/epoll_wait
+OK      EPOLLIN|OUT|ERR|HUP|PRI
+MISSING EPOLLRDHUP  (use of undeclared identifier 'EPOLLRDHUP')
+MISSING EPOLLET  (use of undeclared identifier 'EPOLLET')
+MISSING EPOLLONESHOT  (use of undeclared identifier 'EPOLLONESHOT')
+OK      eventfd/eventfd_read/write + EFD_*
+OK      timerfd_create/settime + TFD_NONBLOCK
+OK      signalfd
+MISSING <sys/prctl.h> prctl(PR_SET_NAME)  ('sys/prctl.h' file not found)
+OK      pthread_setname_np
+MISSING pipe2 + O_DIRECT  (use of undeclared identifier 'O_DIRECT')
+OK      accept4
+OK      SOCK_NONBLOCK|SOCK_CLOEXEC
+OK      MSG_NOSIGNAL
+MISSING CLOCK_BOOTTIME  (use of undeclared identifier 'CLOCK_BOOTTIME')
+```
 
 Notice the key takeaway for `lib/everest/io`: EVerest's `FdEventHandler` uses **level-triggered** `epoll`, never edge-triggered `EPOLLET` or `EPOLLONESHOT`. The only `epoll` symbol missing on QNX is `EPOLLRDHUP`.
 
@@ -234,7 +252,42 @@ When porting EVerest's TLS/UDP multicast helpers (`lib/everest/tls/src/tls.cpp` 
 
 ---
 
-## Step 6 — Build and test on the target; check that it worked
+## Step 6 — Link QNX's notify libraries and guard `<sys/timerfd.h>` for C++
+Duration: 4:00
+
+Even when `epoll`, `eventfd`, and `timerfd` headers compile cleanly in `-fsyntax-only` or object-compile (`-c`) checks, two QNX-specific link requirements appear as soon as you build an executable:
+
+1. **Link `-lepoll -leventfd -ltimerfd` (plus `-lsocket` for sockets):**
+   On Linux, `epoll_*`, `eventfd*`, and `timerfd_*` live in `libc`. On QNX 8.0 (`qnx-fd-notify`), they live in separate libraries (`libepoll`, `libeventfd`, `libtimerfd`), so targets that use them must link `-lepoll -leventfd -ltimerfd` explicitly.
+2. **Wrap `<sys/timerfd.h>` in `extern "C"` for C++:**
+   In QNX 8.0's `qnx-fd-notify-dev` headers, `<sys/epoll.h>` and `<sys/eventfd.h>` include `extern "C"` guards, while `<sys/timerfd.h>` does **not**. Compiling C++ code that includes `<sys/timerfd.h>` directly emits a reference to the C++-mangled symbol `timerfd_create(int, int)`, which fails to link against `libtimerfd` (`C` linkage).
+
+Minimal reproducer (reproduced on the QNX 8.0 guest, PR `#10` / PR `#13` review):
+
+```cpp
+// t.cpp
+#include <sys/timerfd.h>
+
+int main() {
+    return timerfd_create(CLOCK_MONOTONIC, 0) < 0 ? 1 : 0;
+}
+```
+
+Building with `g++ t.cpp -ltimerfd` fails with an undefined reference to C++-mangled `timerfd_create(int, int)`. Wrapping the header in `extern "C"` on QNX resolves the linkage mismatch:
+
+```cpp
+#ifdef __QNX__
+extern "C" {
+#include <sys/timerfd.h>
+}
+#else
+#include <sys/timerfd.h>
+#endif
+```
+
+---
+
+## Step 7 — Build and test on the target; check that it worked
 Duration: 6:00
 
 Apply the patch series in `everest-qnx` and verify compilation and runtime tests.
@@ -292,11 +345,11 @@ And the 2 new `platform_socket_test.*` gtest cases passed on the QNX guest (`[  
 
 ### 4. Full `everest_io_tests` binary on QNX
 
-> **TODO (needs a QNX run):** Linking the full `everest_io_tests` binary on the QNX guest currently fails in `timer_fd.cpp` with an undefined reference to C++-mangled `timerfd_create(int, int)` (the `qnx-fd-notify` header declaration lacks `extern "C"` or needs a link/header fix). Once fixed and linked with `-lsocket` and `qnx-fd-notify`, run the full `everest_io_tests` binary on the QNX guest to verify `FdEventHandler`, `event_fd`, and `timer_fd` end-to-end at runtime.
+> **TODO (needs a QNX run):** Apply the `extern "C"` `<sys/timerfd.h>` fix in `lib/everest/io/src/event/timer_fd.cpp`, link against `-lepoll -leventfd -ltimerfd -lsocket`, and run the full `everest_io_tests` binary on the QNX guest to verify `FdEventHandler`, `event_fd`, and `timer_fd` end-to-end at runtime.
 
 ---
 
-## Step 7 — What's next
+## Step 8 — What's next
 Duration: 2:00
 
 With `lib/everest/io`'s event loop and socket layer compiling and verified for TCP/UDP on QNX 8.0, the next steps in `everest-qnx` are:
