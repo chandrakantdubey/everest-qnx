@@ -1,0 +1,107 @@
+# Minimal simulated AC charging site for QNX 8.0: one charger, one simulated car, basic IEC 61851
+# charging (no ISO 15118, no SLAC). Derived from EVerest 2026.10.1 config/config-sil.yaml.
+#
+# Modules (build only these with EVEREST_INCLUDE_MODULES):
+#   Auth;DummyTokenProvider;DummyTokenValidator;EvseManager;EnergyManager;EnergyNode;YetiSimulator;EvManager
+#
+# The car plugs in, waits for power, draws 16 A on 3 phases for 30 s and unplugs.
+settings:
+  telemetry_enabled: false
+active_modules:
+  auth:
+    module: Auth
+    config_module:
+      connection_timeout: 10
+      prioritize_authorization_over_stopping_transaction: true
+      selection_algorithm: FindFirst
+      ignore_connector_faults: true
+    connections:
+      evse_manager:
+        - module_id: connector_1
+          implementation_id: evse
+      token_provider:
+        - module_id: token_provider
+          implementation_id: main
+      token_validator:
+        - module_id: token_validator
+          implementation_id: main
+  token_provider:
+    module: DummyTokenProvider
+    config_implementation:
+      main:
+        timeout: 10
+        token: DEADBEEF
+    connections:
+      evse:
+        - module_id: connector_1
+          implementation_id: evse
+  token_validator:
+    module: DummyTokenValidator
+    config_implementation:
+      main:
+        sleep: 0.25
+        validation_reason: Token seems valid
+        validation_result: Accepted
+  energy_manager:
+    module: EnergyManager
+    config_module:
+      schedule_interval_duration: 60
+      schedule_total_duration: 10
+      debug: false
+    connections:
+      energy_trunk:
+        - module_id: grid_connection_point
+          implementation_id: energy_grid
+  grid_connection_point:
+    module: EnergyNode
+    config_module:
+      fuse_limit_A: 40
+      phase_count: 3
+    connections:
+      energy_consumer:
+        - module_id: connector_1
+          implementation_id: energy_grid
+  connector_1:
+    module: EvseManager
+    config_module:
+      connector_id: 1
+      evse_id: DE*PNX*E12345*1
+      charge_mode: AC
+      ac_hlc_enabled: false
+      ac_enforce_hlc: false
+      ac_nominal_voltage: 230
+      ev_receipt_required: false
+      has_ventilation: true
+      payment_enable_contract: false
+      payment_enable_eim: true
+      session_logging: true
+      session_logging_path: /tmp/everest-logs
+      session_logging_xml: false
+    connections:
+      bsp:
+        - module_id: connector_1_powerpath
+          implementation_id: board_support
+      powermeter_grid_side:
+        - module_id: connector_1_powerpath
+          implementation_id: powermeter
+      ac_rcd:
+        - module_id: connector_1_powerpath
+          implementation_id: rcd
+      connector_lock:
+        - module_id: connector_1_powerpath
+          implementation_id: connector_lock
+  connector_1_powerpath:
+    module: YetiSimulator
+    config_module:
+      connector_id: 1
+  ev_manager:
+    module: EvManager
+    config_module:
+      connector_id: 1
+      auto_enable: true
+      auto_exec: true
+      auto_exec_commands: sleep 1;iec_wait_pwr_ready;sleep 1;draw_power_regulated 16,3;sleep 30;unplug
+    connections:
+      ev_board_support:
+        - module_id: connector_1_powerpath
+          implementation_id: ev_board_support
