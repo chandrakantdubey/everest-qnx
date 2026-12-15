@@ -1,0 +1,27 @@
+From e17f90389cb288cbb82b8d8cd0ff30ea03a500d5 Mon Sep 17 00:00:00 2001
+From: Chandrakant Dubey <919chandrakant@gmail.com>
+Date: Tue, 15 Dec 2026 14:19:52 +0530
+Subject: [PATCH 2/3] fix(io): include <sys/socket.h> for AF_INET in mdns.cpp
+
+mdns.cpp uses AF_INET and AF_INET6 but relies on another header to declare them. glibc's <arpa/inet.h> happens to; QNX's does not.
+
+Signed-off-by: Chandrakant Dubey <919chandrakant@gmail.com>
+---
+ lib/everest/io/src/mdns/mdns.cpp | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/lib/everest/io/src/mdns/mdns.cpp b/lib/everest/io/src/mdns/mdns.cpp
+index e35e054..fb7f3dd 100644
+--- a/lib/everest/io/src/mdns/mdns.cpp
++++ b/lib/everest/io/src/mdns/mdns.cpp
+@@ -3,6 +3,7 @@
+ 
+ #include "everest/io/mdns/mdns.hpp"
+ #include <arpa/inet.h>
++#include <sys/socket.h>
+ #include <cstring>
+ #include <iostream>
+ #include <utility>
+-- 
+2.56.1
+

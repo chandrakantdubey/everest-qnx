@@ -54,12 +54,15 @@ total="${#patches[@]}"
 
 if (( ahead == total )); then
   # Same count; make sure the subjects match, so a changed series is not silently skipped.
+  # Same count; compare the content of each applied commit with its patch file (git patch-id is
+  # independent of commit metadata and of how format-patch wraps long subject lines).
   i=0
-  while IFS= read -r subj; do
-    want="$(git_u log -1 --format=%s "HEAD~$((total - 1 - i))")"
-    [[ "$subj" == "$want" ]] || die "applied patches differ from the series. Run with --reset."
+  for p in "${patches[@]}"; do
+    want="$(git_u patch-id --stable <"$PATCH_DIR/$p" | cut -d' ' -f1)"
+    have="$(git_u show "HEAD~$((total - 1 - i))" | git_u patch-id --stable | cut -d' ' -f1)"
+    [[ -n "$want" && "$want" == "$have" ]] || die "applied patches differ from the series ($p). Run with --reset."
     i=$((i + 1))
-  done < <(for p in "${patches[@]}"; do sed -n 's/^Subject: \(\[PATCH[^]]*\] \)\{0,1\}//p' "$PATCH_DIR/$p" | head -1; done)
+  done
   echo "all $total patch(es) already applied"
   exit 0
 elif (( ahead != 0 )); then
