@@ -1,0 +1,64 @@
+From c78c27f2db2380f0d3d1863561b1891194751a2d Mon Sep 17 00:00:00 2001
+From: Chandrakant Dubey <919chandrakant@gmail.com>
+Date: Tue, 15 Dec 2026 15:07:23 +0530
+Subject: [PATCH 23/25] build(io): leave SocketCAN, netlink and TUN/TAP out of
+ the QNX build
+
+These sources include linux/can.h, linux/netlink.h, linux/neighbour.h and linux/if.h, which QNX does not have.
+
+Signed-off-by: chandrakantdubey <919chandrakant@gmail.com>
+---
+ lib/everest/io/src/CMakeLists.txt | 25 ++++++++++++++++---------
+ 1 file changed, 16 insertions(+), 9 deletions(-)
+
+diff --git a/lib/everest/io/src/CMakeLists.txt b/lib/everest/io/src/CMakeLists.txt
+index b9229c8..59a1e6b 100644
+--- a/lib/everest/io/src/CMakeLists.txt
++++ b/lib/everest/io/src/CMakeLists.txt
+@@ -16,9 +16,7 @@ target_sources(everest_io
+         event/unique_fd.cpp
+         event/event_fd.cpp
+         event/timer_fd.cpp
+-        can/socket_can_handler.cpp
+         can/can_recv_filter.cpp
+-        can/can_payload.cpp
+         socket/io_error_record.cpp
+         socket/socket.cpp
+         utilities/generic_error_state.cpp
+@@ -34,17 +32,26 @@ target_sources(everest_io
+         serial/event_pty.cpp
+         mdns/mdns.cpp
+         mdns/mdns_socket.cpp
+-        tun_tap/tap_handler.cpp
+         tcp/tcp_socket.cpp
+-        netlink/vcan_netlink_manager.cpp
+-        netlink/route_parser.cpp
+-        netlink/link_tracker.cpp
+-        netlink/neighbor_table.cpp
+-        netlink/peer_liveness.cpp
+-        netlink/device_watcher.cpp
+         raw/raw_socket.cpp
+ )
+ 
++# SocketCAN, netlink and TUN/TAP are Linux kernel interfaces (linux/can.h, linux/netlink.h, linux/if_tun.h)
++if(NOT CMAKE_SYSTEM_NAME STREQUAL "QNX")
++    target_sources(everest_io
++        PRIVATE
++            can/socket_can_handler.cpp
++            can/can_payload.cpp
++            tun_tap/tap_handler.cpp
++            netlink/vcan_netlink_manager.cpp
++            netlink/route_parser.cpp
++            netlink/neighbor_table.cpp
++            netlink/device_watcher.cpp
++            netlink/link_tracker.cpp
++            netlink/peer_liveness.cpp
++    )
++endif()
++
+ target_include_directories(everest_io
+     PUBLIC
+         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../include>
+-- 
+2.56.1
+

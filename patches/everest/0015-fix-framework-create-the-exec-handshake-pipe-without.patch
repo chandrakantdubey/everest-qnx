@@ -1,0 +1,42 @@
+From 44ae0aced05927fa54a6ef3328008d7abaf3f49f Mon Sep 17 00:00:00 2001
+From: Chandrakant Dubey <919chandrakant@gmail.com>
+Date: Tue, 15 Dec 2026 14:57:12 +0530
+Subject: [PATCH 15/23] fix(framework): create the exec handshake pipe without
+ O_DIRECT where it does not exist
+
+QNX has no O_DIRECT. The handshake is one short write read by one read(), so the plain pipe is enough; the existing fallback for kernels that reject O_DIRECT does the same.
+
+Signed-off-by: chandrakantdubey <919chandrakant@gmail.com>
+---
+ lib/everest/framework/src/system_unix.cpp | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/lib/everest/framework/src/system_unix.cpp b/lib/everest/framework/src/system_unix.cpp
+index 409471d..a5ed553 100644
+--- a/lib/everest/framework/src/system_unix.cpp
++++ b/lib/everest/framework/src/system_unix.cpp
+@@ -133,6 +133,7 @@ SubProcess SubProcess::create(const std::string& run_as_user) {
+     std::array<int, 2> pipefd{};
+ 
+     const auto flags = O_CLOEXEC;
++#ifdef O_DIRECT
+     // First, try to create a pipe with O_DIRECT
+     if (pipe2(pipefd.data(), flags | O_DIRECT)) {
+         auto errored = true;
+@@ -148,6 +149,13 @@ SubProcess SubProcess::create(const std::string& run_as_user) {
+             throw std::runtime_error(fmt::format("Syscall pipe2() failed ({}), exiting", strerror(errno)));
+         }
+     }
++#else
++    // No O_DIRECT (QNX). The handshake is a single write of less than MAX_PIPE_MESSAGE_SIZE bytes that the
++    // parent reads in one read(), so packet boundaries are not needed.
++    if (pipe2(pipefd.data(), flags)) {
++        throw std::runtime_error(fmt::format("Syscall pipe2() failed ({}), exiting", strerror(errno)));
++    }
++#endif
+ 
+     const auto reading_end_fd = pipefd[0];
+     const auto writing_end_fd = pipefd[1];
+-- 
+2.56.1
+

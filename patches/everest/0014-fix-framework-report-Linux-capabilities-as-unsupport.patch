@@ -1,0 +1,86 @@
+From c7d038b7163136f253f89c853a9cd09618942468 Mon Sep 17 00:00:00 2001
+From: Chandrakant Dubey <919chandrakant@gmail.com>
+Date: Tue, 15 Dec 2026 14:56:33 +0530
+Subject: [PATCH 14/23] fix(framework): report Linux capabilities as
+ unsupported where they do not exist
+
+capabilities.cpp needs linux/capability.h, SYS_capget and prctl(PR_CAP_AMBIENT_*). On other platforms raise_ambient_capabilities() still returns early for root and otherwise returns an error that ModuleLoader logs as a warning.
+
+Signed-off-by: chandrakantdubey <919chandrakant@gmail.com>
+---
+ lib/everest/framework/lib/capabilities.cpp        | 11 ++++++++++-
+ lib/everest/framework/tests/test_capabilities.cpp | 15 +++++++++++++++
+ 2 files changed, 25 insertions(+), 1 deletion(-)
+
+diff --git a/lib/everest/framework/lib/capabilities.cpp b/lib/everest/framework/lib/capabilities.cpp
+index 6403962..427854c 100644
+--- a/lib/everest/framework/lib/capabilities.cpp
++++ b/lib/everest/framework/lib/capabilities.cpp
+@@ -7,10 +7,13 @@
+ #include <cstdint>
+ #include <cstring>
+ 
++#include <unistd.h>
++
++#ifdef __linux__
+ #include <linux/capability.h>
+ #include <sys/prctl.h>
+ #include <sys/syscall.h>
+-#include <unistd.h>
++#endif
+ 
+ #include <fmt/format.h>
+ 
+@@ -21,6 +24,11 @@ std::optional<std::string> raise_ambient_capabilities() {
+         return std::nullopt;
+     }
+ 
++#ifndef __linux__
++    // Linux capabilities (capget, capset, ambient set) do not exist on QNX, which has its own
++    // abilities (sys/procmgr.h, procmgr_ability). Report that instead of pretending to raise them.
++    return "Linux capabilities are not supported on this platform";
++#else
+     __user_cap_header_struct header{_LINUX_CAPABILITY_VERSION_3, 0};
+     std::array<__user_cap_data_struct, _LINUX_CAPABILITY_U32S_3> data{};
+     if (syscall(SYS_capget, &header, data.data()) != 0) {
+@@ -52,6 +60,7 @@ std::optional<std::string> raise_ambient_capabilities() {
+     }
+ 
+     return std::nullopt;
++#endif
+ }
+ 
+ } // namespace Everest
+diff --git a/lib/everest/framework/tests/test_capabilities.cpp b/lib/everest/framework/tests/test_capabilities.cpp
+index 4e5fe1a..34cd406 100644
+--- a/lib/everest/framework/tests/test_capabilities.cpp
++++ b/lib/everest/framework/tests/test_capabilities.cpp
+@@ -16,6 +16,20 @@
+ 
+ #include <utils/capabilities.hpp>
+ 
++#ifndef __linux__
++// Linux capabilities do not exist here: a non-root process is told so, root is left alone.
++SCENARIO("Raising ambient capabilities where there are none", "[capabilities]") {
++    GIVEN("A process on a platform without Linux capabilities") {
++        WHEN("Raising the ambient capabilities") {
++            const auto error = Everest::raise_ambient_capabilities();
++
++            THEN("Only root is not told that they are unsupported") {
++                CHECK(error.has_value() == (geteuid() != 0));
++            }
++        }
++    }
++}
++#else
+ namespace {
+ constexpr int EXIT_USER_NAMESPACE_UNAVAILABLE = 77;
+ constexpr int EXIT_USER_NAMESPACE_WITHOUT_CAPABILITIES = 78;
+@@ -121,3 +135,4 @@ SCENARIO("Passing ambient capabilities on to child processes", "[capabilities]")
+         }
+     }
+ }
++#endif // __linux__
+-- 
+2.56.1
+

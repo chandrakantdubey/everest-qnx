@@ -1,0 +1,46 @@
+From 1b0f5393038c10a06fa23c8e21b5c6e8337060b5 Mon Sep 17 00:00:00 2001
+From: Chandrakant Dubey <919chandrakant@gmail.com>
+Date: Tue, 15 Dec 2026 15:07:23 +0530
+Subject: [PATCH 22/23] fix(date): check the range of parsed time points in
+ nanoseconds
+
+utc_time_point's duration is system_clock::duration: nanoseconds with libstdc++, microseconds with libc++ (QNX). fits_utc_time_point() took that duration for the fraction, which is nanoseconds, so date.cpp did not compile with libc++. The range check now always uses nanoseconds and the result is cast to the resolution of utc_time_point. Nothing changes with libstdc++.
+
+Signed-off-by: chandrakantdubey <919chandrakant@gmail.com>
+---
+ lib/everest/date/src/date.cpp | 11 +++++++----
+ 1 file changed, 7 insertions(+), 4 deletions(-)
+
+diff --git a/lib/everest/date/src/date.cpp b/lib/everest/date/src/date.cpp
+index 835c5d2..b95688c 100644
+--- a/lib/everest/date/src/date.cpp
++++ b/lib/everest/date/src/date.cpp
+@@ -39,10 +39,12 @@ std::optional<int> parse_fixed_digits(std::string_view input, std::size_t pos, s
+     return value;
+ }
+ 
+-// utc_time_point::duration counts nanoseconds, which covers only the years 1678 to 2262
+-bool fits_utc_time_point(std::chrono::seconds since_epoch, utc_time_point::duration subseconds) {
++// The range check is done in nanoseconds, so it is the same on every standard library. The default duration of
++// utc_time_point is system_clock::duration: nanoseconds with libstdc++, microseconds with libc++ (QNX), where the
++// range is wider and the fraction is truncated to the resolution of utc_time_point.
++bool fits_utc_time_point(std::chrono::seconds since_epoch, std::chrono::nanoseconds subseconds) {
+     using std::chrono::seconds;
+-    using duration = utc_time_point::duration;
++    using duration = std::chrono::nanoseconds;
+     const auto first = std::chrono::ceil<seconds>(duration::min());
+     const auto last = std::chrono::floor<seconds>(duration::max());
+     if (since_epoch == first - seconds{1}) {
+@@ -152,7 +154,8 @@ std::optional<utc_time_point> parse(std::string_view input, Profile profile, Out
+         }
+         return utc_time.time_since_epoch().count() < 0 ? utc_time_point::min() : utc_time_point::max();
+     }
+-    return time_point_cast<utc_time_point::duration>(utc_time) + *fraction;
++    return time_point_cast<utc_time_point::duration>(utc_time) +
++           std::chrono::duration_cast<utc_time_point::duration>(*fraction);
+ }
+ 
+ } // namespace
+-- 
+2.56.1
+

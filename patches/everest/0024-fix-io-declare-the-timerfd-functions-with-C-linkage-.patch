@@ -1,0 +1,36 @@
+From 74acfca781cbd51cb9a5344f338f7f3854ee0231 Mon Sep 17 00:00:00 2001
+From: Chandrakant Dubey <919chandrakant@gmail.com>
+Date: Tue, 15 Dec 2026 15:11:16 +0530
+Subject: [PATCH 24/25] fix(io): declare the timerfd functions with C linkage
+ on QNX
+
+QNX's sys/timerfd.h has no extern "C" guard, so timerfd_create() and timerfd_settime() were referenced under their mangled names and did not link.
+
+Signed-off-by: chandrakantdubey <919chandrakant@gmail.com>
+---
+ lib/everest/io/src/event/timer_fd.cpp | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/lib/everest/io/src/event/timer_fd.cpp b/lib/everest/io/src/event/timer_fd.cpp
+index 39ac124..1b77382 100644
+--- a/lib/everest/io/src/event/timer_fd.cpp
++++ b/lib/everest/io/src/event/timer_fd.cpp
+@@ -4,7 +4,15 @@
+ #include <ctime>
+ #include <everest/io/event/timer_fd.hpp>
+ #include <stdexcept>
++#ifdef __QNX__
++// QNX's sys/timerfd.h (unlike epoll.h and eventfd.h) has no extern "C" guard, so without this the
++// functions are looked up under their C++ mangled names and the link fails
++extern "C" {
+ #include <sys/timerfd.h>
++}
++#else
++#include <sys/timerfd.h>
++#endif
+ #include <unistd.h>
+ #include <utility>
+ 
+-- 
+2.56.1
+

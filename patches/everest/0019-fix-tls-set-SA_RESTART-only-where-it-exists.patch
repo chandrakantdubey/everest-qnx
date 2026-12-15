@@ -1,0 +1,33 @@
+From 993c86537b82a3b194c4b42c9358f2a7a17e73df Mon Sep 17 00:00:00 2001
+From: Chandrakant Dubey <919chandrakant@gmail.com>
+Date: Tue, 15 Dec 2026 15:01:38 +0530
+Subject: [PATCH 19/23] fix(tls): set SA_RESTART only where it exists
+
+QNX 8.0 signal.h has SA_RESTART commented out. The handler of Server::configure_signal_handler() exists so that poll() returns EINTR, and poll() does that with or without SA_RESTART.
+
+Signed-off-by: chandrakantdubey <919chandrakant@gmail.com>
+---
+ lib/everest/tls/src/tls.cpp | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/lib/everest/tls/src/tls.cpp b/lib/everest/tls/src/tls.cpp
+index 3676d77..a90acf5 100644
+--- a/lib/everest/tls/src/tls.cpp
++++ b/lib/everest/tls/src/tls.cpp
+@@ -1533,7 +1533,13 @@ void Server::configure_signal_handler(int interrupt_signal) {
+     s_sig_int = interrupt_signal;
+     struct sigaction action {};
+     action.sa_handler = &sig_int_handler;
++#ifdef SA_RESTART
+     action.sa_flags = SA_RESTART;
++#else
++    // QNX 8.0 signal.h leaves SA_RESTART out ("not supported yet"). The handler only has to make poll()
++    // return with EINTR, which poll() does with or without SA_RESTART.
++    action.sa_flags = 0;
++#endif
+     if (sigaction(s_sig_int, &action, nullptr) == -1) {
+         log_error("Server::configure_signal_handler: " + std::to_string(errno));
+     }
+-- 
+2.56.1
+

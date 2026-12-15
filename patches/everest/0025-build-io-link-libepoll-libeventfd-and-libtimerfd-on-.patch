@@ -1,0 +1,37 @@
+From c004f2892d6e323990f9b8fa7c42301e9ee8d09c Mon Sep 17 00:00:00 2001
+From: Chandrakant Dubey <919chandrakant@gmail.com>
+Date: Tue, 15 Dec 2026 15:11:16 +0530
+Subject: [PATCH 25/25] build(io): link libepoll, libeventfd and libtimerfd on
+ QNX
+
+On QNX epoll_*, eventfd_* and timerfd_* are not in libc.
+
+Signed-off-by: chandrakantdubey <919chandrakant@gmail.com>
+---
+ lib/everest/io/src/CMakeLists.txt | 10 ++++++++++
+ 1 file changed, 10 insertions(+)
+
+diff --git a/lib/everest/io/src/CMakeLists.txt b/lib/everest/io/src/CMakeLists.txt
+index 59a1e6b..fb5c121 100644
+--- a/lib/everest/io/src/CMakeLists.txt
++++ b/lib/everest/io/src/CMakeLists.txt
+@@ -70,6 +70,16 @@ target_link_libraries(everest_io
+         everest::util
+ )
+ 
++# QNX has epoll, eventfd and timerfd in separate libraries, not in libc
++if(CMAKE_SYSTEM_NAME STREQUAL "QNX")
++    target_link_libraries(everest_io
++        PRIVATE
++            epoll
++            eventfd
++            timerfd
++    )
++endif()
++
+ include(CheckIncludeFile)
+ check_include_file(net/ethernet.h HAVE_NET_ETHERNET_H)
+ if(HAVE_NET_ETHERNET_H AND USING_MUSL)
+-- 
+2.56.1
+

@@ -1,0 +1,62 @@
+From 57b2884dd8fabe7974c681153a3c6dcf2574c2e6 Mon Sep 17 00:00:00 2001
+From: Chandrakant Dubey <919chandrakant@gmail.com>
+Date: Tue, 15 Dec 2026 14:55:57 +0530
+Subject: [PATCH 13/23] fix(framework): do not include sys/prctl.h from
+ runtime.hpp
+
+runtime.hpp includes sys/prctl.h but uses nothing from it, and the header does not exist on QNX. The only user is the process naming in runtime.cpp. It includes the header on Linux and calls pthread_setname_np() on other platforms.
+
+Signed-off-by: chandrakantdubey <919chandrakant@gmail.com>
+---
+ .../framework/include/framework/runtime.hpp        |  1 -
+ lib/everest/framework/lib/runtime.cpp              | 14 +++++++++++++-
+ 2 files changed, 13 insertions(+), 2 deletions(-)
+
+diff --git a/lib/everest/framework/include/framework/runtime.hpp b/lib/everest/framework/include/framework/runtime.hpp
+index 1f4c258..5563835 100644
+--- a/lib/everest/framework/include/framework/runtime.hpp
++++ b/lib/everest/framework/include/framework/runtime.hpp
+@@ -12,7 +12,6 @@
+ 
+ #include <fmt/color.h>
+ #include <fmt/format.h>
+-#include <sys/prctl.h>
+ 
+ #include <cstdint>
+ #include <filesystem>
+diff --git a/lib/everest/framework/lib/runtime.cpp b/lib/everest/framework/lib/runtime.cpp
+index e1253c4..428baac 100644
+--- a/lib/everest/framework/lib/runtime.cpp
++++ b/lib/everest/framework/lib/runtime.cpp
+@@ -23,6 +23,12 @@
+ #include <cstdlib>
+ #include <fstream>
+ 
++#ifdef __linux__
++#include <sys/prctl.h>
++#else
++#include <pthread.h>
++#endif
++
+ namespace Everest {
+ 
+ namespace defaults {
+@@ -748,8 +754,14 @@ int ModuleLoader::initialize() {
+         }
+         EVLOG_debug << fmt::format("Initializing framework for module {}...", module_identifier);
+         EVLOG_verbose << fmt::format("Setting process name to: '{}'...", module_identifier);
++#ifdef __linux__
+         const int prctl_return = prctl(PR_SET_NAME, module_identifier.c_str());
+-        if (prctl_return == 1) {
++        const bool could_not_set_name = prctl_return == 1;
++#else
++        // QNX has no prctl(). pthread_setname_np() names the calling thread and returns an errno value.
++        const bool could_not_set_name = pthread_setname_np(pthread_self(), module_identifier.c_str()) != 0;
++#endif
++        if (could_not_set_name) {
+             EVLOG_warning << fmt::format("Could not set process name to '{}', it remains '{}'", module_identifier,
+                                          m_original_process_name);
+         }
+-- 
+2.56.1
+
