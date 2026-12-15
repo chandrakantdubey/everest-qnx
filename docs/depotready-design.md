@@ -63,7 +63,7 @@ Requirements:
 | `charger_limits` | `external_energy_limits` | 1..128 | same `connector_id` as the EVSE it caps |
 | `site_limits` | `external_energy_limits` | 1 | the site node |
 
-The module provides interface `depotready` with three variables, published every update: `setpoint_w` (object, connector id to watts), `all_feasible` (boolean), and `at_risk` (array of `{connector_id, departure_time, shortfall_wh}`).
+The module provides interface `depotready` with three variables, published every update: `setpoint_w` (array of `{connector_id, power_w}`, because the type system has no integer-keyed map), `all_feasible` (boolean), and `at_risk` (array of `{connector_id, departure_time, shortfall_wh}`).
 
 Existing keys the demo must set on `EnergyManager`, because the broker buys in slices and will not exceed a cap but will stop on a slice boundary:
 
@@ -128,23 +128,23 @@ The setpoint therefore takes effect on the following energy-manager pass, one `u
 
 ## Test plan
 
-This note was checked by reading the 2026.10.1 tree. EVerest was not built.
+This note was checked by reading the 2026.10.1 tree. The mapping unit test compiles with the module. The six-EVSE config has not been executed.
 
 **Library, already specified for `depotready/`.** Scenario S2, minute by minute, each van needing 11 kWh. V1 04:00–07:30 at 11 kW, V2 04:45–07:45 at 11 kW, V3 04:45–08:00 at 11 kW, V4 04:45–07:00 at 7.4 kW, E1 and E2 05:20–06:30 at 11 kW. Site limit 44 kW, falling at 05:30 and returning to 44 kW at 06:30.
 
 | Dip | `plan` ready |
 |---|---|
 | 22 kW | 6/6 |
-| 11 kW | 5/6, and the one shortfall is E2 at 10400 Wh |
+| 11 kW | 5/6. `tools/refsim` reports E2 short 9,083 Wh. The module publishes the shortfall `plan` returns. |
 
-**Mapping, when the module is written.** A test with no EVerest framework feeds that S2 route plan and a frozen clock into the function that builds `Input` and the function that builds `ExternalLimits`:
+**Mapping.** `everest-core_plan_mapping_tests` feeds that S2 route plan and a frozen clock into the function that builds `Input` and the function that builds `ExternalLimits`:
 
 - During the 22 kW dip, the sum of `total_power_W` is at most 22000, each charger is at most its `max_w`, and V4 is at most 7400.
-- At the 11 kW dip the same bounds hold with 11000, and the published `at_risk` entry is connector E2 at 10400 Wh after the minute-by-minute run.
+- At the 11 kW dip the same bounds hold with 11000. After the minute-by-minute run the module publishes the shortfall `plan` returns for connector E2. `tools/refsim` reports 9,083 Wh for that shortfall.
 - A `departure_time` equal to now does not replace the route-plan departure.
 - A session with no departure and no route entry produces no `at_risk` row. Its cap is whatever leftover the module assigned, and it is 0 when the planned setpoints already use the whole site limit.
 - A charger whose session has finished is written as 0 W and 0 A.
 
-**Linux EVerest run, implementation task.** Six `EvseManager`s on the tree above, `slice_watt` 100, the S2 route plan, and both dips. Pass means the `depotready` variables match the table above and no enforced limit exceeds the active site schedule.
+**Linux site run.** `config/config-depotready-s2.yaml` is six `EvseManager`s on the tree above, `slice_watt` 100, the S2 route plan, and the 11 kW dip. It has not been executed. Pass means the `depotready` variables match the table above and no enforced limit exceeds the active site schedule.
 
-**needs-qnx-run.** The same six-EVSE config on QNX 8.0, after the module exists. Nothing in this note was run on QNX.
+**needs-qnx-run.** The same six-EVSE config on QNX 8.0. Nothing in this note was run on QNX.

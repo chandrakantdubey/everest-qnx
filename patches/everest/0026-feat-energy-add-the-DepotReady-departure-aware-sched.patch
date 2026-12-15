@@ -1,0 +1,3195 @@
+From 58ff76c27d058ca19b0e112af714e8c38e56aa8e Mon Sep 17 00:00:00 2001
+From: Chandrakant Dubey <919chandrakant@gmail.com>
+Date: Tue, 15 Dec 2026 15:43:05 +0530
+Subject: [PATCH] feat(energy): add the DepotReady departure-aware scheduler
+
+DepotReady writes external limits for the site and each charger from a route plan and live session data. The planner lives in lib/everest/depotready so the module does not depend on a path outside this tree. An ISO 15118 departure and remaining-energy value override the route plan when they are present. Vehicles the planner omits receive leftover site power. A finished session is written as 0 W and 0 A, because the last external limit otherwise stays in force.
+
+Signed-off-by: chandrakantdubey <919chandrakant@gmail.com>
+---
+ config/config-depotready-s2.yaml              | 611 +++++++++++++
+ interfaces/depotready.yaml                    |  17 +
+ lib/everest/CMakeLists.txt                    |   1 +
+ lib/everest/depotready/CMakeLists.txt         |  15 +
+ lib/everest/depotready/README.md              |   7 +
+ .../depotready/include/depotready/planner.hpp |  80 ++
+ lib/everest/depotready/src/planner.cpp        | 812 ++++++++++++++++++
+ modules/EnergyManagement/CMakeLists.txt       |   1 +
+ .../DepotReady/CMakeLists.txt                 |  33 +
+ .../DepotReady/DepotReady.cpp                 | 281 ++++++
+ .../DepotReady/DepotReady.hpp                 | 106 +++
+ .../DepotReady/docs/index.rst                 |  41 +
+ .../DepotReady/main/depotreadyImpl.cpp        |  19 +
+ .../DepotReady/main/depotreadyImpl.hpp        |  61 ++
+ .../EnergyManagement/DepotReady/manifest.yaml |  66 ++
+ .../DepotReady/mapping/plan_mapping.cpp       | 422 +++++++++
+ .../DepotReady/mapping/plan_mapping.hpp       |  92 ++
+ .../DepotReady/tests/CMakeLists.txt           |  19 +
+ .../DepotReady/tests/plan_mapping_test.cpp    | 296 +++++++
+ types/depotready.yaml                         |  35 +
+ 20 files changed, 3015 insertions(+)
+ create mode 100644 config/config-depotready-s2.yaml
+ create mode 100644 interfaces/depotready.yaml
+ create mode 100644 lib/everest/depotready/CMakeLists.txt
+ create mode 100644 lib/everest/depotready/README.md
+ create mode 100644 lib/everest/depotready/include/depotready/planner.hpp
+ create mode 100644 lib/everest/depotready/src/planner.cpp
+ create mode 100644 modules/EnergyManagement/DepotReady/CMakeLists.txt
+ create mode 100644 modules/EnergyManagement/DepotReady/DepotReady.cpp
+ create mode 100644 modules/EnergyManagement/DepotReady/DepotReady.hpp
+ create mode 100644 modules/EnergyManagement/DepotReady/docs/index.rst
+ create mode 100644 modules/EnergyManagement/DepotReady/main/depotreadyImpl.cpp
+ create mode 100644 modules/EnergyManagement/DepotReady/main/depotreadyImpl.hpp
+ create mode 100644 modules/EnergyManagement/DepotReady/manifest.yaml
+ create mode 100644 modules/EnergyManagement/DepotReady/mapping/plan_mapping.cpp
+ create mode 100644 modules/EnergyManagement/DepotReady/mapping/plan_mapping.hpp
+ create mode 100644 modules/EnergyManagement/DepotReady/tests/CMakeLists.txt
+ create mode 100644 modules/EnergyManagement/DepotReady/tests/plan_mapping_test.cpp
+ create mode 100644 types/depotready.yaml
+
+diff --git a/config/config-depotready-s2.yaml b/config/config-depotready-s2.yaml
+new file mode 100644
+index 0000000..b443e24
+--- /dev/null
++++ b/config/config-depotready-s2.yaml
+@@ -0,0 +1,611 @@
++# Six-EVSE SIL config for the DepotReady S2-B scenario.
++# Site limit 44000 W, 11000 W from 05:30 to 06:30, then 44000 W.
++# For S2-A, set the 05:30 site_w step to 22000.
++# Timestamps are 2026-01-01 UTC. DepotReady reads the system clock, so a run
++# on another day needs these timestamps edited to that day.
++# This file was not executed on Linux or on QNX.
++active_modules:
++  iso15118_charger:
++    module: Evse15118D20
++    config_module:
++      device: auto
++      supported_ISO15118_2: true
++      supported_DIN70121: true
++    connections:
++      security:
++        - module_id: evse_security
++          implementation_id: main
++  iso15118_car:
++    module: Ev15118
++    config_module:
++      device: auto
++      supported_protocols: ISO15118_2
++  evse_manager_1:
++    module: EvseManager
++    mapping:
++      module:
++        evse: 1
++    config_module:
++      enable_nodered_interface: true
++      connector_id: 1
++      evse_id: DE*PNX*E12345*1
++      session_logging: true
++      session_logging_xml: false
++      session_logging_path: /tmp
++      ac_hlc_enabled: true
++      ac_hlc_use_5percent: false
++      ac_enforce_hlc: false
++      request_zero_power_in_idle: false
++      uk_smartcharging_random_delay_at_any_change: false
++      uk_smartcharging_random_delay_max_duration: 100
++      uk_smartcharging_random_delay_enable: true
++    connections:
++      bsp:
++        - module_id: yeti_driver_1
++          implementation_id: board_support
++      powermeter_grid_side:
++        - module_id: yeti_driver_1
++          implementation_id: powermeter
++      slac:
++        - module_id: slac
++          implementation_id: evse
++      hlc:
++        - module_id: iso15118_charger
++          implementation_id: charger
++  evse_manager_2:
++    module: EvseManager
++    mapping:
++      module:
++        evse: 2
++    config_module:
++      enable_nodered_interface: true
++      connector_id: 2
++      evse_id: DE*PNX*E12345*2
++      session_logging: true
++      session_logging_xml: false
++      session_logging_path: /tmp
++      ac_hlc_enabled: false
++      ac_hlc_use_5percent: false
++      ac_enforce_hlc: false
++    connections:
++      bsp:
++        - module_id: yeti_driver_2
++          implementation_id: board_support
++      powermeter_grid_side:
++        - module_id: yeti_driver_2
++          implementation_id: powermeter
++  evse_manager_3:
++    module: EvseManager
++    mapping:
++      module:
++        evse: 3
++    config_module:
++      enable_nodered_interface: true
++      connector_id: 3
++      evse_id: DE*PNX*E12345*3
++      session_logging: true
++      session_logging_xml: false
++      session_logging_path: /tmp
++      ac_hlc_enabled: false
++      ac_hlc_use_5percent: false
++      ac_enforce_hlc: false
++    connections:
++      bsp:
++        - module_id: yeti_driver_3
++          implementation_id: board_support
++      powermeter_grid_side:
++        - module_id: yeti_driver_3
++          implementation_id: powermeter
++  evse_manager_4:
++    module: EvseManager
++    mapping:
++      module:
++        evse: 4
++    config_module:
++      enable_nodered_interface: true
++      connector_id: 4
++      evse_id: DE*PNX*E12345*4
++      session_logging: true
++      session_logging_xml: false
++      session_logging_path: /tmp
++      ac_hlc_enabled: false
++      ac_hlc_use_5percent: false
++      ac_enforce_hlc: false
++    connections:
++      bsp:
++        - module_id: yeti_driver_4
++          implementation_id: board_support
++      powermeter_grid_side:
++        - module_id: yeti_driver_4
++          implementation_id: powermeter
++  evse_manager_5:
++    module: EvseManager
++    mapping:
++      module:
++        evse: 5
++    config_module:
++      enable_nodered_interface: true
++      connector_id: 5
++      evse_id: DE*PNX*E12345*5
++      session_logging: true
++      session_logging_xml: false
++      session_logging_path: /tmp
++      ac_hlc_enabled: false
++      ac_hlc_use_5percent: false
++      ac_enforce_hlc: false
++    connections:
++      bsp:
++        - module_id: yeti_driver_5
++          implementation_id: board_support
++      powermeter_grid_side:
++        - module_id: yeti_driver_5
++          implementation_id: powermeter
++  evse_manager_6:
++    module: EvseManager
++    mapping:
++      module:
++        evse: 6
++    config_module:
++      enable_nodered_interface: true
++      connector_id: 6
++      evse_id: DE*PNX*E12345*6
++      session_logging: true
++      session_logging_xml: false
++      session_logging_path: /tmp
++      ac_hlc_enabled: false
++      ac_hlc_use_5percent: false
++      ac_enforce_hlc: false
++    connections:
++      bsp:
++        - module_id: yeti_driver_6
++          implementation_id: board_support
++      powermeter_grid_side:
++        - module_id: yeti_driver_6
++          implementation_id: powermeter
++  yeti_driver_1:
++    module: YetiSimulator
++    config_module:
++      connector_id: 1
++  yeti_driver_2:
++    module: YetiSimulator
++    config_module:
++      connector_id: 2
++  yeti_driver_3:
++    module: YetiSimulator
++    config_module:
++      connector_id: 3
++  yeti_driver_4:
++    module: YetiSimulator
++    config_module:
++      connector_id: 4
++  yeti_driver_5:
++    module: YetiSimulator
++    config_module:
++      connector_id: 5
++  yeti_driver_6:
++    module: YetiSimulator
++    config_module:
++      connector_id: 6
++  slac:
++    module: SlacSimulator
++  ev_manager_1:
++    module: EvManager
++    config_module:
++      connector_id: 1
++      auto_enable: true
++      auto_exec: false
++      departure_time: 12600
++      e_amount: 11
++    connections:
++      ev_board_support:
++        - module_id: yeti_driver_1
++          implementation_id: ev_board_support
++      ev:
++        - module_id: iso15118_car
++          implementation_id: ev
++      slac:
++        - module_id: slac
++          implementation_id: ev
++  ev_manager_2:
++    module: EvManager
++    config_module:
++      connector_id: 2
++      auto_enable: true
++      auto_exec: false
++      departure_time: 10800
++      e_amount: 11
++    connections:
++      ev_board_support:
++        - module_id: yeti_driver_2
++          implementation_id: ev_board_support
++  ev_manager_3:
++    module: EvManager
++    config_module:
++      connector_id: 3
++      auto_enable: true
++      auto_exec: false
++      departure_time: 11700
++      e_amount: 11
++    connections:
++      ev_board_support:
++        - module_id: yeti_driver_3
++          implementation_id: ev_board_support
++  ev_manager_4:
++    module: EvManager
++    config_module:
++      connector_id: 4
++      auto_enable: true
++      auto_exec: false
++      departure_time: 8100
++      e_amount: 11
++    connections:
++      ev_board_support:
++        - module_id: yeti_driver_4
++          implementation_id: ev_board_support
++  ev_manager_5:
++    module: EvManager
++    config_module:
++      connector_id: 5
++      auto_enable: true
++      auto_exec: false
++      departure_time: 4200
++      e_amount: 11
++    connections:
++      ev_board_support:
++        - module_id: yeti_driver_5
++          implementation_id: ev_board_support
++  ev_manager_6:
++    module: EvManager
++    config_module:
++      connector_id: 6
++      auto_enable: true
++      auto_exec: false
++      departure_time: 4200
++      e_amount: 11
++    connections:
++      ev_board_support:
++        - module_id: yeti_driver_6
++          implementation_id: ev_board_support
++  auth:
++    module: Auth
++    config_module:
++      connection_timeout: 10
++      selection_algorithm: PlugEvents
++    connections:
++      token_provider:
++        - module_id: token_provider_1
++          implementation_id: main
++        - module_id: token_provider_2
++          implementation_id: main
++        - module_id: token_provider_3
++          implementation_id: main
++        - module_id: token_provider_4
++          implementation_id: main
++        - module_id: token_provider_5
++          implementation_id: main
++        - module_id: token_provider_6
++          implementation_id: main
++      token_validator:
++        - module_id: token_validator
++          implementation_id: main
++      evse_manager:
++        - module_id: evse_manager_1
++          implementation_id: evse
++        - module_id: evse_manager_2
++          implementation_id: evse
++        - module_id: evse_manager_3
++          implementation_id: evse
++        - module_id: evse_manager_4
++          implementation_id: evse
++        - module_id: evse_manager_5
++          implementation_id: evse
++        - module_id: evse_manager_6
++          implementation_id: evse
++  evse_security:
++    module: EvseSecurity
++    config_module:
++      private_key_password: "123456"
++  token_provider_1:
++    module: DummyTokenProvider
++    config_implementation:
++      main:
++        token: TOKEN1
++    connections:
++      evse:
++        - module_id: evse_manager_1
++          implementation_id: evse
++  token_provider_2:
++    module: DummyTokenProvider
++    config_implementation:
++      main:
++        token: TOKEN2
++    connections:
++      evse:
++        - module_id: evse_manager_2
++          implementation_id: evse
++  token_provider_3:
++    module: DummyTokenProvider
++    config_implementation:
++      main:
++        token: TOKEN3
++    connections:
++      evse:
++        - module_id: evse_manager_3
++          implementation_id: evse
++  token_provider_4:
++    module: DummyTokenProvider
++    config_implementation:
++      main:
++        token: TOKEN4
++    connections:
++      evse:
++        - module_id: evse_manager_4
++          implementation_id: evse
++  token_provider_5:
++    module: DummyTokenProvider
++    config_implementation:
++      main:
++        token: TOKEN5
++    connections:
++      evse:
++        - module_id: evse_manager_5
++          implementation_id: evse
++  token_provider_6:
++    module: DummyTokenProvider
++    config_implementation:
++      main:
++        token: TOKEN6
++    connections:
++      evse:
++        - module_id: evse_manager_6
++          implementation_id: evse
++  token_validator:
++    module: DummyTokenValidator
++    config_implementation:
++      main:
++        validation_result: Accepted
++        validation_reason: Token seems valid
++        sleep: 0.25
++  energy_manager:
++    module: EnergyManager
++    config_module:
++      nominal_ac_voltage: 230
++      update_interval: 1
++      schedule_total_duration: 5
++      schedule_interval_duration: 15
++      slice_ampere: 0.1
++      slice_watt: 100
++      switch_3ph1ph_while_charging_mode: Never
++      debug: false
++    connections:
++      energy_trunk:
++        - module_id: grid_connection_point
++          implementation_id: energy_grid
++  grid_connection_point:
++    module: EnergyNode
++    config_module:
++      fuse_limit_A: 64.0
++      phase_count: 3
++      nominal_voltage_V: 230
++      enhance_external_schedule: true
++    connections:
++      price_information: []
++      energy_consumer:
++        - module_id: evse_manager_1_sink
++          implementation_id: energy_grid
++        - module_id: evse_manager_2_sink
++          implementation_id: energy_grid
++        - module_id: evse_manager_3_sink
++          implementation_id: energy_grid
++        - module_id: evse_manager_4_sink
++          implementation_id: energy_grid
++        - module_id: evse_manager_5_sink
++          implementation_id: energy_grid
++        - module_id: evse_manager_6_sink
++          implementation_id: energy_grid
++      powermeter:
++        - module_id: yeti_driver_1
++          implementation_id: powermeter
++  evse_manager_1_sink:
++    module: EnergyNode
++    mapping:
++      module:
++        evse: 1
++    config_module:
++      fuse_limit_A: 16.0
++      phase_count: 3
++      nominal_voltage_V: 230
++      enhance_external_schedule: true
++    connections:
++      energy_consumer:
++        - module_id: evse_manager_1
++          implementation_id: energy_grid
++  evse_manager_2_sink:
++    module: EnergyNode
++    mapping:
++      module:
++        evse: 2
++    config_module:
++      fuse_limit_A: 16.0
++      phase_count: 3
++      nominal_voltage_V: 230
++      enhance_external_schedule: true
++    connections:
++      energy_consumer:
++        - module_id: evse_manager_2
++          implementation_id: energy_grid
++  evse_manager_3_sink:
++    module: EnergyNode
++    mapping:
++      module:
++        evse: 3
++    config_module:
++      fuse_limit_A: 16.0
++      phase_count: 3
++      nominal_voltage_V: 230
++      enhance_external_schedule: true
++    connections:
++      energy_consumer:
++        - module_id: evse_manager_3
++          implementation_id: energy_grid
++  evse_manager_4_sink:
++    module: EnergyNode
++    mapping:
++      module:
++        evse: 4
++    config_module:
++      fuse_limit_A: 11.0
++      phase_count: 3
++      nominal_voltage_V: 230
++      enhance_external_schedule: true
++    connections:
++      energy_consumer:
++        - module_id: evse_manager_4
++          implementation_id: energy_grid
++  evse_manager_5_sink:
++    module: EnergyNode
++    mapping:
++      module:
++        evse: 5
++    config_module:
++      fuse_limit_A: 16.0
++      phase_count: 3
++      nominal_voltage_V: 230
++      enhance_external_schedule: true
++    connections:
++      energy_consumer:
++        - module_id: evse_manager_5
++          implementation_id: energy_grid
++  evse_manager_6_sink:
++    module: EnergyNode
++    mapping:
++      module:
++        evse: 6
++    config_module:
++      fuse_limit_A: 16.0
++      phase_count: 3
++      nominal_voltage_V: 230
++      enhance_external_schedule: true
++    connections:
++      energy_consumer:
++        - module_id: evse_manager_6
++          implementation_id: energy_grid
++  depot_ready:
++    module: DepotReady
++    config_module:
++      update_interval: 1
++      nominal_ac_voltage: 230
++      phase_count: 3
++      default_dwell_s: 0
++      site_limit_schedule_json: |
++        [
++          {"from": "2026-01-01T00:00:00Z", "site_w": 44000},
++          {"from": "2026-01-01T05:30:00Z", "site_w": 11000},
++          {"from": "2026-01-01T06:30:00Z", "site_w": 44000}
++        ]
++      route_plan_json: |
++        [
++          {"connector_id": 1, "arrive": "2026-01-01T04:00:00Z", "depart": "2026-01-01T07:30:00Z", "need_wh": 11000, "max_w": 11000, "pinned": false},
++          {"connector_id": 2, "arrive": "2026-01-01T04:45:00Z", "depart": "2026-01-01T07:45:00Z", "need_wh": 11000, "max_w": 11000, "pinned": false},
++          {"connector_id": 3, "arrive": "2026-01-01T04:45:00Z", "depart": "2026-01-01T08:00:00Z", "need_wh": 11000, "max_w": 11000, "pinned": false},
++          {"connector_id": 4, "arrive": "2026-01-01T04:45:00Z", "depart": "2026-01-01T07:00:00Z", "need_wh": 11000, "max_w": 7400, "pinned": false},
++          {"connector_id": 5, "arrive": "2026-01-01T05:20:00Z", "depart": "2026-01-01T06:30:00Z", "need_wh": 11000, "max_w": 11000, "pinned": false},
++          {"connector_id": 6, "arrive": "2026-01-01T05:20:00Z", "depart": "2026-01-01T06:30:00Z", "need_wh": 11000, "max_w": 11000, "pinned": false}
++        ]
++    connections:
++      evse:
++        - module_id: evse_manager_1
++          implementation_id: evse
++        - module_id: evse_manager_2
++          implementation_id: evse
++        - module_id: evse_manager_3
++          implementation_id: evse
++        - module_id: evse_manager_4
++          implementation_id: evse
++        - module_id: evse_manager_5
++          implementation_id: evse
++        - module_id: evse_manager_6
++          implementation_id: evse
++      charger_limits:
++        - module_id: evse_manager_1_sink
++          implementation_id: external_limits
++        - module_id: evse_manager_2_sink
++          implementation_id: external_limits
++        - module_id: evse_manager_3_sink
++          implementation_id: external_limits
++        - module_id: evse_manager_4_sink
++          implementation_id: external_limits
++        - module_id: evse_manager_5_sink
++          implementation_id: external_limits
++        - module_id: evse_manager_6_sink
++          implementation_id: external_limits
++      site_limits:
++        - module_id: grid_connection_point
++          implementation_id: external_limits
++  api:
++    module: API
++    connections:
++      evse_manager:
++        - module_id: evse_manager_1
++          implementation_id: evse
++        - module_id: evse_manager_2
++          implementation_id: evse
++        - module_id: evse_manager_3
++          implementation_id: evse
++        - module_id: evse_manager_4
++          implementation_id: evse
++        - module_id: evse_manager_5
++          implementation_id: evse
++        - module_id: evse_manager_6
++          implementation_id: evse
++      random_delay:
++        - module_id: evse_manager_1
++          implementation_id: random_delay
++        - module_id: evse_manager_2
++          implementation_id: random_delay
++        - module_id: evse_manager_3
++          implementation_id: random_delay
++        - module_id: evse_manager_4
++          implementation_id: random_delay
++        - module_id: evse_manager_5
++          implementation_id: random_delay
++        - module_id: evse_manager_6
++          implementation_id: random_delay
++      error_history:
++        - module_id: error_history
++          implementation_id: error_history
++      evse_energy_sink:
++        - module_id: evse_manager_1_sink
++          implementation_id: external_limits
++        - module_id: evse_manager_2_sink
++          implementation_id: external_limits
++        - module_id: evse_manager_3_sink
++          implementation_id: external_limits
++        - module_id: evse_manager_4_sink
++          implementation_id: external_limits
++        - module_id: evse_manager_5_sink
++          implementation_id: external_limits
++        - module_id: evse_manager_6_sink
++          implementation_id: external_limits
++  ev_api:
++    module: EvAPI
++    connections:
++      ev_manager:
++        - implementation_id: ev_manager
++          module_id: ev_manager_1
++        - implementation_id: ev_manager
++          module_id: ev_manager_2
++        - implementation_id: ev_manager
++          module_id: ev_manager_3
++        - implementation_id: ev_manager
++          module_id: ev_manager_4
++        - implementation_id: ev_manager
++          module_id: ev_manager_5
++        - implementation_id: ev_manager
++          module_id: ev_manager_6
++  error_history:
++    module: ErrorHistory
++    config_implementation:
++      error_history:
++        database_path: /tmp/error_history.db
++x-module-layout: {}
+diff --git a/interfaces/depotready.yaml b/interfaces/depotready.yaml
+new file mode 100644
+index 0000000..b1c1d69
+--- /dev/null
++++ b/interfaces/depotready.yaml
+@@ -0,0 +1,17 @@
++description: >-
++  Departure-aware charging plan. setpoint_w is the cap written to each charger.
++  at_risk lists vehicles that will miss their energy by at least 1 Wh.
++vars:
++  all_feasible:
++    description: True when every vehicle passed to the planner can leave with the energy it needs
++    type: boolean
++  setpoint_w:
++    description: Import power cap for each connector, in watts
++    type: array
++    items:
++      $ref: /depotready#/Setpoint
++  at_risk:
++    description: Vehicles that will miss their energy by at least 1 Wh, earliest departure first
++    type: array
++    items:
++      $ref: /depotready#/Risk
+diff --git a/lib/everest/CMakeLists.txt b/lib/everest/CMakeLists.txt
+index 81a25cb..2d3a592 100644
+--- a/lib/everest/CMakeLists.txt
++++ b/lib/everest/CMakeLists.txt
+@@ -43,6 +43,7 @@ if(EVEREST_BUILD_RUNTIME)
+     add_subdirectory(can_dpm1000)
+     add_subdirectory(conversions)
+     add_subdirectory(crc)
++    add_subdirectory(depotready)
+     add_subdirectory(external_energy_limits)
+     if(EVEREST_DEPENDENCY_ENABLED_LIBOCPP)
+         add_subdirectory(ocpp_module_common)
+diff --git a/lib/everest/depotready/CMakeLists.txt b/lib/everest/depotready/CMakeLists.txt
+new file mode 100644
+index 0000000..624c93b
+--- /dev/null
++++ b/lib/everest/depotready/CMakeLists.txt
+@@ -0,0 +1,15 @@
++add_library(depotready STATIC)
++add_library(everest::depotready ALIAS depotready)
++ev_register_library_target(depotready)
++
++target_sources(depotready
++    PRIVATE
++        src/planner.cpp
++)
++
++target_include_directories(depotready
++    PUBLIC
++        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
++)
++
++target_compile_features(depotready PUBLIC cxx_std_17)
+diff --git a/lib/everest/depotready/README.md b/lib/everest/depotready/README.md
+new file mode 100644
+index 0000000..4a1b0f9
+--- /dev/null
++++ b/lib/everest/depotready/README.md
+@@ -0,0 +1,7 @@
++# depotready
++
++Integer departure-aware charging planner. Power is watts, energy is watt-hours,
++time is milliseconds. `depotready::plan` serves the largest set of vehicles
++that can leave with the energy they need, then schedules that energy as early
++as possible. The `DepotReady` module is the EVerest wrapper; this library has
++no EVerest dependency so the same sources can be built on their own.
+diff --git a/lib/everest/depotready/include/depotready/planner.hpp b/lib/everest/depotready/include/depotready/planner.hpp
+new file mode 100644
+index 0000000..dc1a7fb
+--- /dev/null
++++ b/lib/everest/depotready/include/depotready/planner.hpp
+@@ -0,0 +1,80 @@
++// SPDX-License-Identifier: Apache-2.0
++// Copyright Pionix GmbH and Contributors to EVerest
++
++#pragma once
++
++#include <cstdint>
++#include <map>
++#include <string>
++#include <vector>
++
++// Departure-aware charging planner.
++//
++// Units are integers: power in watts, energy in watt-hours, time in
++// milliseconds. The decision logic does not use floating point.
++//
++// A gap smaller than 1 Wh is not reported as a shortfall. delivered_wh is an
++// integer, so a caller that floors an exact meter reading overstates the
++// remaining need by less than 1 Wh. Treating that gap as met keeps a tight
++// but feasible departure from being dropped on the next call.
++
++namespace depotready {
++
++struct Vehicle {
++    std::string id;
++    int64_t arrive_ms = 0;
++    int64_t depart_ms = 0;
++    int64_t need_wh = 0;
++    int64_t delivered_wh = 0;
++    int64_t max_w = 0;
++    bool pinned = false;
++};
++
++// Piecewise-constant site limit. The step with the latest from_ms that is
++// still <= t is active at time t. The last step holds forever. If two steps
++// share a from_ms, the later one in this vector wins. Before the first step
++// the limit is 0 W.
++struct LimitStep {
++    int64_t from_ms = 0;
++    int64_t site_w = 0;
++};
++
++struct Input {
++    int64_t now_ms = 0;
++    std::vector<LimitStep> limits;
++    std::vector<Vehicle> vehicles;
++};
++
++struct Risk {
++    std::string id;
++    int64_t shortfall_wh = 0;
++};
++
++struct Output {
++    // Power for each vehicle that is plugged in at now_ms (arrive <= now <
++    // depart), including zeros. Identifiers should be unique; a duplicate id
++    // keeps the last vehicle's setpoint.
++    std::map<std::string, int64_t> setpoint_w;
++    // Vehicles that will miss their energy by at least 1 Wh, earliest
++    // departure first.
++    std::vector<Risk> at_risk;
++    bool all_feasible = false;
++};
++
++// Feasible: deliver every vehicle's energy as early as possible.
++// Infeasible: keep the largest set that can still leave full (pinned wins a
++// tie, then earliest departure, then id). Exact search up to 10 vehicles
++// that can still charge; beyond that, drop the largest remaining need first
++// (unpinned before pinned). Leftover power goes to the others in departure
++// order.
++Output plan(const Input& input);
++
++// Greedy baselines at maximum rate for vehicles plugged in now.
++// First plugged in, first served. at_risk is a forward projection of this
++// same rule, treating delivered_wh as exact.
++Output fcfs(const Input& input);
++
++// Earliest departure first. Same projection as fcfs.
++Output edf(const Input& input);
++
++} // namespace depotready
+diff --git a/lib/everest/depotready/src/planner.cpp b/lib/everest/depotready/src/planner.cpp
+new file mode 100644
+index 0000000..81c60eb
+--- /dev/null
++++ b/lib/everest/depotready/src/planner.cpp
+@@ -0,0 +1,812 @@
++// SPDX-License-Identifier: Apache-2.0
++// Copyright Pionix GmbH and Contributors to EVerest
++
++#include "depotready/planner.hpp"
++
++#include <algorithm>
++#include <cstddef>
++#include <cstdint>
++#include <limits>
++#include <queue>
++#include <utility>
++#include <vector>
++
++namespace depotready {
++namespace {
++
++// 1 Wh, expressed in watt-milliseconds. Flow is computed in W·ms so a slot of
++// `max_w` over `duration_ms` is an exact integer, with no rounding inside a
++// single plan() call.
++constexpr int64_t kWhWms = 3600000;
++
++// Largest amount by which a floored delivered_wh can overstate the remaining
++// need. One W·ms below 1 Wh.
++constexpr int64_t kDustWms = kWhWms - 1;
++
++constexpr int64_t kInf = std::numeric_limits<int64_t>::max() / 4;
++
++int64_t mul_nonneg(int64_t a, int64_t b) {
++    if (a <= 0 || b <= 0) {
++        return 0;
++    }
++    if (a > kInf / b) {
++        return kInf;
++    }
++    return a * b;
++}
++
++int64_t remaining_wh(const Vehicle& vehicle) {
++    if (vehicle.need_wh <= 0 || vehicle.delivered_wh >= vehicle.need_wh) {
++        return 0;
++    }
++    if (vehicle.delivered_wh < 0) {
++        return vehicle.need_wh;
++    }
++    return vehicle.need_wh - vehicle.delivered_wh;
++}
++
++int64_t remaining_wms(const Vehicle& vehicle) {
++    return mul_nonneg(remaining_wh(vehicle), kWhWms);
++}
++
++int64_t site_limit_at(const std::vector<LimitStep>& limits, int64_t time_ms) {
++    bool any = false;
++    int64_t best_from = 0;
++    int64_t watts = 0;
++    for (const LimitStep& step : limits) {
++        if (step.from_ms <= time_ms && (!any || step.from_ms >= best_from)) {
++            any = true;
++            best_from = step.from_ms;
++            watts = step.site_w;
++        }
++    }
++    return watts > 0 ? watts : 0;
++}
++
++struct Slot {
++    int64_t begin_ms = 0;
++    int64_t end_ms = 0;
++    int64_t site_w = 0;
++
++    int64_t duration_ms() const {
++        return end_ms - begin_ms;
++    }
++    int64_t site_cap_wms() const {
++        return mul_nonneg(site_w, duration_ms());
++    }
++};
++
++std::vector<Slot> build_slots(const Input& input) {
++    int64_t horizon = input.now_ms;
++    for (const Vehicle& vehicle : input.vehicles) {
++        if (vehicle.depart_ms > horizon) {
++            horizon = vehicle.depart_ms;
++        }
++    }
++
++    std::vector<int64_t> times;
++    times.push_back(input.now_ms);
++    auto consider = [&](int64_t time_ms) {
++        if (time_ms > input.now_ms && time_ms < horizon) {
++            times.push_back(time_ms);
++        }
++    };
++    for (const Vehicle& vehicle : input.vehicles) {
++        consider(vehicle.arrive_ms);
++        consider(vehicle.depart_ms);
++    }
++    for (const LimitStep& step : input.limits) {
++        consider(step.from_ms);
++    }
++    if (horizon > input.now_ms) {
++        times.push_back(horizon);
++    }
++    std::sort(times.begin(), times.end());
++    times.erase(std::unique(times.begin(), times.end()), times.end());
++
++    std::vector<Slot> slots;
++    for (std::size_t i = 0; i + 1 < times.size(); ++i) {
++        if (times[i] < input.now_ms || times[i + 1] <= times[i]) {
++            continue;
++        }
++        Slot slot;
++        slot.begin_ms = times[i];
++        slot.end_ms = times[i + 1];
++        slot.site_w = site_limit_at(input.limits, slot.begin_ms);
++        slots.push_back(slot);
++    }
++    return slots;
++}
++
++bool plugged_in(const Vehicle& vehicle, int64_t now_ms) {
++    return vehicle.arrive_ms <= now_ms && now_ms < vehicle.depart_ms;
++}
++
++bool present_in(const Vehicle& vehicle, const Slot& slot) {
++    return vehicle.max_w > 0 && vehicle.arrive_ms <= slot.begin_ms && vehicle.depart_ms >= slot.end_ms;
++}
++
++bool can_charge(const Vehicle& vehicle, const std::vector<Slot>& slots) {
++    if (vehicle.max_w <= 0) {
++        return false;
++    }
++    for (const Slot& slot : slots) {
++        if (present_in(vehicle, slot) && slot.site_cap_wms() > 0) {
++            return true;
++        }
++    }
++    return false;
++}
++
++// --- flow network -----------------------------------------------------------
++//
++// Dinic's search and the min-cost search each keep one frame per node on the
++// path they are walking. On this graph a path is source → vehicle → slot →
++// sink, plus residual detours, so the depth stays on the order of the node
++// count. Heap traffic is the adjacency lists, the queues, and the result map.
++
++struct Edge {
++    int to = 0;
++    int rev = 0;
++    int64_t cap = 0;
++    int64_t cost = 0;
++    int64_t initial = 0;
++};
++
++class Network {
++public:
++    explicit Network(int nodes) : graph_(static_cast<std::size_t>(nodes)) {
++    }
++
++    int add_edge(int from, int to, int64_t cap, int64_t cost) {
++        Edge forward;
++        forward.to = to;
++        forward.rev = static_cast<int>(graph_[static_cast<std::size_t>(to)].size());
++        forward.cap = cap;
++        forward.cost = cost;
++        forward.initial = cap;
++        Edge backward;
++        backward.to = from;
++        backward.rev = static_cast<int>(graph_[static_cast<std::size_t>(from)].size());
++        backward.cap = 0;
++        backward.cost = -cost;
++        backward.initial = 0;
++        graph_[static_cast<std::size_t>(from)].push_back(forward);
++        graph_[static_cast<std::size_t>(to)].push_back(backward);
++        return backward.rev;
++    }
++
++    int64_t flow_on(int from, int edge_index) const {
++        const Edge& edge = graph_[static_cast<std::size_t>(from)][static_cast<std::size_t>(edge_index)];
++        return edge.initial - edge.cap;
++    }
++
++    int64_t max_flow(int source, int sink) {
++        const int nodes = static_cast<int>(graph_.size());
++        int64_t total = 0;
++        std::vector<int> level(static_cast<std::size_t>(nodes));
++        std::vector<int> next_edge(static_cast<std::size_t>(nodes));
++        std::vector<int> queue;
++        queue.reserve(static_cast<std::size_t>(nodes));
++
++        while (true) {
++            std::fill(level.begin(), level.end(), -1);
++            level[static_cast<std::size_t>(source)] = 0;
++            queue.clear();
++            queue.push_back(source);
++            for (std::size_t head = 0; head < queue.size(); ++head) {
++                const int node = queue[head];
++                for (const Edge& edge : graph_[static_cast<std::size_t>(node)]) {
++                    if (edge.cap > 0 && level[static_cast<std::size_t>(edge.to)] < 0) {
++                        level[static_cast<std::size_t>(edge.to)] = level[static_cast<std::size_t>(node)] + 1;
++                        queue.push_back(edge.to);
++                    }
++                }
++            }
++            if (level[static_cast<std::size_t>(sink)] < 0) {
++                break;
++            }
++            std::fill(next_edge.begin(), next_edge.end(), 0);
++            while (const int64_t pushed = send(source, sink, kInf, level, next_edge)) {
++                total += pushed;
++            }
++        }
++        return total;
++    }
++
++    // Successive shortest paths with reduced-cost potentials. Edge costs on a
++    // fresh graph are non-negative, so the first search is an ordinary Dijkstra.
++    int64_t min_cost_flow(int source, int sink, int64_t want) {
++        if (want <= 0) {
++            return 0;
++        }
++        const int nodes = static_cast<int>(graph_.size());
++        if (potential_.size() != graph_.size()) {
++            potential_.assign(graph_.size(), 0);
++        }
++        int64_t sent = 0;
++        std::vector<int64_t> dist(static_cast<std::size_t>(nodes));
++        std::vector<int> parent(static_cast<std::size_t>(nodes));
++        std::vector<int> parent_edge(static_cast<std::size_t>(nodes));
++
++        while (sent < want) {
++            std::fill(dist.begin(), dist.end(), kInf);
++            dist[static_cast<std::size_t>(source)] = 0;
++            using Item = std::pair<int64_t, int>;
++            std::priority_queue<Item, std::vector<Item>, std::greater<Item>> heap;
++            heap.push({0, source});
++            while (!heap.empty()) {
++                const int64_t distance = heap.top().first;
++                const int node = heap.top().second;
++                heap.pop();
++                if (distance != dist[static_cast<std::size_t>(node)]) {
++                    continue;
++                }
++                const auto& edges = graph_[static_cast<std::size_t>(node)];
++                for (int index = 0; index < static_cast<int>(edges.size()); ++index) {
++                    const Edge& edge = edges[static_cast<std::size_t>(index)];
++                    if (edge.cap <= 0) {
++                        continue;
++                    }
++                    const int64_t reduced = edge.cost + potential_[static_cast<std::size_t>(node)] -
++                                            potential_[static_cast<std::size_t>(edge.to)];
++                    const int64_t next = distance + reduced;
++                    if (next < dist[static_cast<std::size_t>(edge.to)]) {
++                        dist[static_cast<std::size_t>(edge.to)] = next;
++                        parent[static_cast<std::size_t>(edge.to)] = node;
++                        parent_edge[static_cast<std::size_t>(edge.to)] = index;
++                        heap.push({next, edge.to});
++                    }
++                }
++            }
++            if (dist[static_cast<std::size_t>(sink)] >= kInf) {
++                break;
++            }
++            for (int node = 0; node < nodes; ++node) {
++                if (dist[static_cast<std::size_t>(node)] < kInf) {
++                    potential_[static_cast<std::size_t>(node)] += dist[static_cast<std::size_t>(node)];
++                }
++            }
++            int64_t augment = want - sent;
++            for (int node = sink; node != source; node = parent[static_cast<std::size_t>(node)]) {
++                const int previous = parent[static_cast<std::size_t>(node)];
++                const Edge& edge = graph_[static_cast<std::size_t>(previous)]
++                                         [static_cast<std::size_t>(parent_edge[static_cast<std::size_t>(node)])];
++                augment = std::min(augment, edge.cap);
++            }
++            for (int node = sink; node != source; node = parent[static_cast<std::size_t>(node)]) {
++                const int previous = parent[static_cast<std::size_t>(node)];
++                Edge& edge = graph_[static_cast<std::size_t>(previous)]
++                                   [static_cast<std::size_t>(parent_edge[static_cast<std::size_t>(node)])];
++                edge.cap -= augment;
++                graph_[static_cast<std::size_t>(node)][static_cast<std::size_t>(edge.rev)].cap += augment;
++            }
++            sent += augment;
++        }
++        return sent;
++    }
++
++private:
++    int64_t send(int node, int sink, int64_t flow, const std::vector<int>& level, std::vector<int>& next_edge) {
++        if (node == sink) {
++            return flow;
++        }
++        auto& edges = graph_[static_cast<std::size_t>(node)];
++        for (int& index = next_edge[static_cast<std::size_t>(node)]; index < static_cast<int>(edges.size()); ++index) {
++            Edge& edge = edges[static_cast<std::size_t>(index)];
++            if (edge.cap <= 0 ||
++                level[static_cast<std::size_t>(edge.to)] != level[static_cast<std::size_t>(node)] + 1) {
++                continue;
++            }
++            const int64_t pushed = send(edge.to, sink, std::min(flow, edge.cap), level, next_edge);
++            if (pushed > 0) {
++                edge.cap -= pushed;
++                graph_[static_cast<std::size_t>(edge.to)][static_cast<std::size_t>(edge.rev)].cap += pushed;
++                return pushed;
++            }
++        }
++        return 0;
++    }
++
++    std::vector<std::vector<Edge>> graph_;
++    std::vector<int64_t> potential_;
++};
++
++struct VehicleSlotEdge {
++    int slot = 0;
++    int edge = 0;
++};
++
++int64_t required_wms(const Vehicle& vehicle) {
++    const int64_t remaining = remaining_wms(vehicle);
++    if (remaining <= kDustWms) {
++        return 0;
++    }
++    return remaining - kDustWms;
++}
++
++// Every chosen vehicle can be given all but < 1 Wh of its reported need.
++bool subset_feasible(const std::vector<Vehicle>& vehicles, const std::vector<Slot>& slots,
++                     const std::vector<int>& chosen) {
++    struct Demand {
++        int index = 0;
++        int64_t amount = 0;
++    };
++    std::vector<Demand> demands;
++    int64_t total = 0;
++    for (const int index : chosen) {
++        const int64_t amount = required_wms(vehicles[static_cast<std::size_t>(index)]);
++        if (amount > 0) {
++            demands.push_back({index, amount});
++            total += amount;
++        }
++    }
++    if (total == 0) {
++        return true;
++    }
++    const int vehicle_nodes = static_cast<int>(demands.size());
++    const int slot_nodes = static_cast<int>(slots.size());
++    Network network(2 + vehicle_nodes + slot_nodes);
++    for (int k = 0; k < vehicle_nodes; ++k) {
++        network.add_edge(0, 2 + k, demands[static_cast<std::size_t>(k)].amount, 0);
++        const Vehicle& vehicle = vehicles[static_cast<std::size_t>(demands[static_cast<std::size_t>(k)].index)];
++        for (int s = 0; s < slot_nodes; ++s) {
++            const Slot& slot = slots[static_cast<std::size_t>(s)];
++            if (!present_in(vehicle, slot) || slot.site_cap_wms() <= 0) {
++                continue;
++            }
++            const int64_t cap = mul_nonneg(vehicle.max_w, slot.duration_ms());
++            if (cap > 0) {
++                network.add_edge(2 + k, 2 + vehicle_nodes + s, cap, 0);
++            }
++        }
++    }
++    for (int s = 0; s < slot_nodes; ++s) {
++        const int64_t cap = slots[static_cast<std::size_t>(s)].site_cap_wms();
++        if (cap > 0) {
++            network.add_edge(2 + vehicle_nodes + s, 1, cap, 0);
++        }
++    }
++    return network.max_flow(0, 1) == total;
++}
++
++struct Score {
++    int total = 0;
++    int pinned = 0;
++    std::vector<int64_t> departures;
++    std::vector<std::string> ids;
++};
++
++bool better_score(const Score& candidate, const Score& incumbent) {
++    if (candidate.total != incumbent.total) {
++        return candidate.total > incumbent.total;
++    }
++    if (candidate.pinned != incumbent.pinned) {
++        return candidate.pinned > incumbent.pinned;
++    }
++    if (candidate.departures != incumbent.departures) {
++        return candidate.departures < incumbent.departures;
++    }
++    return candidate.ids < incumbent.ids;
++}
++
++Score score_of(const std::vector<Vehicle>& vehicles, const std::vector<int>& chosen) {
++    Score score;
++    score.total = static_cast<int>(chosen.size());
++    score.departures.reserve(chosen.size());
++    score.ids.reserve(chosen.size());
++    for (const int index : chosen) {
++        const Vehicle& vehicle = vehicles[static_cast<std::size_t>(index)];
++        if (vehicle.pinned) {
++            ++score.pinned;
++        }
++        score.departures.push_back(vehicle.depart_ms);
++        score.ids.push_back(vehicle.id);
++    }
++    std::sort(score.departures.begin(), score.departures.end());
++    std::sort(score.ids.begin(), score.ids.end());
++    return score;
++}
++
++bool remove_before(const Vehicle& candidate, const Vehicle& incumbent) {
++    const int64_t candidate_need = remaining_wms(candidate);
++    const int64_t incumbent_need = remaining_wms(incumbent);
++    if (candidate_need != incumbent_need) {
++        return candidate_need > incumbent_need;
++    }
++    if (candidate.depart_ms != incumbent.depart_ms) {
++        return candidate.depart_ms > incumbent.depart_ms;
++    }
++    return candidate.id > incumbent.id;
++}
++
++std::vector<int> choose_subset(const std::vector<Vehicle>& vehicles, const std::vector<Slot>& slots,
++                               const std::vector<int>& candidates) {
++    if (candidates.empty()) {
++        return {};
++    }
++    if (subset_feasible(vehicles, slots, candidates)) {
++        return candidates;
++    }
++    if (candidates.size() > 10) {
++        std::vector<int> chosen = candidates;
++        while (!chosen.empty() && !subset_feasible(vehicles, slots, chosen)) {
++            std::vector<int> pool;
++            for (const int index : chosen) {
++                if (!vehicles[static_cast<std::size_t>(index)].pinned) {
++                    pool.push_back(index);
++                }
++            }
++            if (pool.empty()) {
++                pool = chosen;
++            }
++            int victim = pool.front();
++            for (const int index : pool) {
++                if (remove_before(vehicles[static_cast<std::size_t>(index)],
++                                  vehicles[static_cast<std::size_t>(victim)])) {
++                    victim = index;
++                }
++            }
++            chosen.erase(std::find(chosen.begin(), chosen.end(), victim));
++        }
++        return chosen;
++    }
++
++    Score best = score_of(vehicles, {});
++    std::vector<int> best_set;
++    const int count = static_cast<int>(candidates.size());
++    const int limit = 1 << count;
++    std::vector<int> subset;
++    subset.reserve(static_cast<std::size_t>(count));
++    for (int mask = 0; mask < limit; ++mask) {
++        subset.clear();
++        for (int bit = 0; bit < count; ++bit) {
++            if ((mask & (1 << bit)) != 0) {
++                subset.push_back(candidates[static_cast<std::size_t>(bit)]);
++            }
++        }
++        const Score score = score_of(vehicles, subset);
++        if (!better_score(score, best)) {
++            continue;
++        }
++        if (!subset_feasible(vehicles, slots, subset)) {
++            continue;
++        }
++        best = score;
++        best_set = subset;
++    }
++    return best_set;
++}
++
++struct Allocation {
++    std::vector<std::vector<int64_t>> slot_wms;
++    std::vector<int64_t> total_wms;
++};
++
++Allocation allocate(const std::vector<Vehicle>& vehicles, const std::vector<Slot>& slots,
++                    const std::vector<int>& chosen) {
++    const int vehicle_count = static_cast<int>(vehicles.size());
++    const int slot_count = static_cast<int>(slots.size());
++    Allocation allocation;
++    allocation.slot_wms.assign(static_cast<std::size_t>(vehicle_count),
++                               std::vector<int64_t>(static_cast<std::size_t>(std::max(slot_count, 0)), 0));
++    allocation.total_wms.assign(static_cast<std::size_t>(vehicle_count), 0);
++    if (slot_count == 0) {
++        return allocation;
++    }
++
++    struct Demand {
++        int index = 0;
++        int64_t amount = 0;
++    };
++    std::vector<Demand> demands;
++    for (const int index : chosen) {
++        const int64_t remaining = remaining_wms(vehicles[static_cast<std::size_t>(index)]);
++        if (remaining <= 0) {
++            continue;
++        }
++        demands.push_back({index, remaining});
++    }
++    std::vector<int64_t> used(static_cast<std::size_t>(slot_count), 0);
++    if (!demands.empty()) {
++        const int demand_count = static_cast<int>(demands.size());
++        Network network(2 + demand_count + slot_count);
++        std::vector<std::vector<VehicleSlotEdge>> slot_edges(static_cast<std::size_t>(demand_count));
++        int64_t total = 0;
++        for (int k = 0; k < demand_count; ++k) {
++            const Demand& demand = demands[static_cast<std::size_t>(k)];
++            network.add_edge(0, 2 + k, demand.amount, 0);
++            total += demand.amount;
++            const Vehicle& vehicle = vehicles[static_cast<std::size_t>(demand.index)];
++            for (int s = 0; s < slot_count; ++s) {
++                const Slot& slot = slots[static_cast<std::size_t>(s)];
++                if (!present_in(vehicle, slot) || slot.site_w <= 0) {
++                    continue;
++                }
++                const int64_t cap = mul_nonneg(vehicle.max_w, slot.duration_ms());
++                if (cap <= 0) {
++                    continue;
++                }
++                // Cost is the slot index, so a unit in an earlier slot is cheaper
++                // than the same unit later. That is "as early as possible".
++                const int edge = network.add_edge(2 + k, 2 + demand_count + s, cap, s);
++                slot_edges[static_cast<std::size_t>(k)].push_back({s, edge});
++            }
++        }
++        for (int s = 0; s < slot_count; ++s) {
++            const int64_t cap = slots[static_cast<std::size_t>(s)].site_cap_wms();
++            if (cap > 0) {
++                network.add_edge(2 + demand_count + s, 1, cap, 0);
++            }
++        }
++        network.min_cost_flow(0, 1, total);
++        for (int k = 0; k < demand_count; ++k) {
++            const int index = demands[static_cast<std::size_t>(k)].index;
++            for (const VehicleSlotEdge& link : slot_edges[static_cast<std::size_t>(k)]) {
++                const int64_t flow = network.flow_on(2 + k, link.edge);
++                if (flow <= 0) {
++                    continue;
++                }
++                allocation.slot_wms[static_cast<std::size_t>(index)][static_cast<std::size_t>(link.slot)] += flow;
++                allocation.total_wms[static_cast<std::size_t>(index)] += flow;
++                used[static_cast<std::size_t>(link.slot)] += flow;
++            }
++        }
++    }
++
++    std::vector<int64_t> left(static_cast<std::size_t>(slot_count), 0);
++    for (int s = 0; s < slot_count; ++s) {
++        const int64_t cap = slots[static_cast<std::size_t>(s)].site_cap_wms();
++        left[static_cast<std::size_t>(s)] =
++            cap > used[static_cast<std::size_t>(s)] ? cap - used[static_cast<std::size_t>(s)] : 0;
++    }
++
++    std::vector<int> dropped;
++    std::vector<char> chosen_flag(static_cast<std::size_t>(vehicle_count), 0);
++    for (const int index : chosen) {
++        chosen_flag[static_cast<std::size_t>(index)] = 1;
++    }
++    for (int index = 0; index < vehicle_count; ++index) {
++        if (chosen_flag[static_cast<std::size_t>(index)] == 0 &&
++            remaining_wms(vehicles[static_cast<std::size_t>(index)]) > 0) {
++            dropped.push_back(index);
++        }
++    }
++    std::sort(dropped.begin(), dropped.end(), [&](int left_index, int right_index) {
++        const Vehicle& a = vehicles[static_cast<std::size_t>(left_index)];
++        const Vehicle& b = vehicles[static_cast<std::size_t>(right_index)];
++        if (a.depart_ms != b.depart_ms) {
++            return a.depart_ms < b.depart_ms;
++        }
++        return a.id < b.id;
++    });
++    for (const int index : dropped) {
++        const Vehicle& vehicle = vehicles[static_cast<std::size_t>(index)];
++        int64_t need = remaining_wms(vehicle) - allocation.total_wms[static_cast<std::size_t>(index)];
++        if (need <= 0 || vehicle.max_w <= 0) {
++            continue;
++        }
++        for (int s = 0; s < slot_count && need > 0; ++s) {
++            const Slot& slot = slots[static_cast<std::size_t>(s)];
++            if (!present_in(vehicle, slot)) {
++                continue;
++            }
++            const int64_t cap =
++                std::min(mul_nonneg(vehicle.max_w, slot.duration_ms()), left[static_cast<std::size_t>(s)]);
++            const int64_t take = std::min(cap, need);
++            if (take <= 0) {
++                continue;
++            }
++            allocation.slot_wms[static_cast<std::size_t>(index)][static_cast<std::size_t>(s)] += take;
++            allocation.total_wms[static_cast<std::size_t>(index)] += take;
++            left[static_cast<std::size_t>(s)] -= take;
++            need -= take;
++        }
++    }
++    return allocation;
++}
++
++int64_t shortfall_wh(int64_t unmet_wms) {
++    if (unmet_wms < kWhWms) {
++        return 0;
++    }
++    return (unmet_wms + kWhWms - 1) / kWhWms;
++}
++
++bool departs_before(const Vehicle& a, const Vehicle& b) {
++    if (a.depart_ms != b.depart_ms) {
++        return a.depart_ms < b.depart_ms;
++    }
++    return a.id < b.id;
++}
++
++Output pack_plan(const Input& input, const std::vector<Slot>& slots, const Allocation& allocation) {
++    Output output;
++    std::vector<int> risk_order;
++    for (int index = 0; index < static_cast<int>(input.vehicles.size()); ++index) {
++        const Vehicle& vehicle = input.vehicles[static_cast<std::size_t>(index)];
++        const int64_t unmet = remaining_wms(vehicle) - allocation.total_wms[static_cast<std::size_t>(index)];
++        if (shortfall_wh(unmet) > 0) {
++            risk_order.push_back(index);
++        }
++        if (!plugged_in(vehicle, input.now_ms)) {
++            continue;
++        }
++        int64_t watts = 0;
++        if (!slots.empty() && slots.front().duration_ms() > 0) {
++            const int64_t flow = allocation.slot_wms[static_cast<std::size_t>(index)][0];
++            watts = flow / slots.front().duration_ms();
++            if (vehicle.max_w > 0) {
++                watts = std::min(watts, vehicle.max_w);
++            } else {
++                watts = 0;
++            }
++        }
++        output.setpoint_w[vehicle.id] = watts;
++    }
++    std::sort(risk_order.begin(), risk_order.end(), [&](int a, int b) {
++        return departs_before(input.vehicles[static_cast<std::size_t>(a)], input.vehicles[static_cast<std::size_t>(b)]);
++    });
++    for (const int index : risk_order) {
++        const Vehicle& vehicle = input.vehicles[static_cast<std::size_t>(index)];
++        const int64_t unmet = remaining_wms(vehicle) - allocation.total_wms[static_cast<std::size_t>(index)];
++        output.at_risk.push_back(Risk{vehicle.id, shortfall_wh(unmet)});
++    }
++    output.all_feasible = output.at_risk.empty();
++    return output;
++}
++
++int64_t time_to_absorb(int64_t remaining, int64_t power) {
++    if (power <= 0 || remaining <= 0) {
++        return kInf;
++    }
++    return (remaining + power - 1) / power;
++}
++
++// Forward projection of a maximum-rate greedy rule. delivered_wh is taken as
++// exact. A vehicle is at risk when it is still short by at least 1 Wh at its
++// departure.
++Output project_greedy(const Input& input, bool earliest_departure) {
++    Output output;
++    const int count = static_cast<int>(input.vehicles.size());
++    std::vector<int64_t> still_need(static_cast<std::size_t>(count));
++    for (int index = 0; index < count; ++index) {
++        still_need[static_cast<std::size_t>(index)] = remaining_wms(input.vehicles[static_cast<std::size_t>(index)]);
++    }
++
++    int64_t horizon = input.now_ms;
++    std::vector<int64_t> events;
++    events.push_back(input.now_ms);
++    for (const Vehicle& vehicle : input.vehicles) {
++        if (vehicle.depart_ms > horizon) {
++            horizon = vehicle.depart_ms;
++        }
++        if (vehicle.arrive_ms > input.now_ms) {
++            events.push_back(vehicle.arrive_ms);
++        }
++        if (vehicle.depart_ms > input.now_ms) {
++            events.push_back(vehicle.depart_ms);
++        }
++    }
++    for (const LimitStep& step : input.limits) {
++        if (step.from_ms > input.now_ms && step.from_ms < horizon) {
++            events.push_back(step.from_ms);
++        }
++    }
++    std::sort(events.begin(), events.end());
++    events.erase(std::unique(events.begin(), events.end()), events.end());
++
++    std::vector<int> order(static_cast<std::size_t>(count));
++    for (int index = 0; index < count; ++index) {
++        order[static_cast<std::size_t>(index)] = index;
++    }
++    std::sort(order.begin(), order.end(), [&](int a, int b) {
++        const Vehicle& left = input.vehicles[static_cast<std::size_t>(a)];
++        const Vehicle& right = input.vehicles[static_cast<std::size_t>(b)];
++        const int64_t left_key = earliest_departure ? left.depart_ms : left.arrive_ms;
++        const int64_t right_key = earliest_departure ? right.depart_ms : right.arrive_ms;
++        if (left_key != right_key) {
++            return left_key < right_key;
++        }
++        return left.id < right.id;
++    });
++
++    int64_t time = input.now_ms;
++    int guard = 0;
++    while (time < horizon && guard < 1000000) {
++        ++guard;
++        const int64_t site = site_limit_at(input.limits, time);
++        int64_t left = site;
++        std::vector<int64_t> power(static_cast<std::size_t>(count), 0);
++        for (const int index : order) {
++            const Vehicle& vehicle = input.vehicles[static_cast<std::size_t>(index)];
++            if (!plugged_in(vehicle, time) || still_need[static_cast<std::size_t>(index)] <= 0 || vehicle.max_w <= 0) {
++                continue;
++            }
++            const int64_t grant = std::min(vehicle.max_w, std::max<int64_t>(left, 0));
++            power[static_cast<std::size_t>(index)] = grant;
++            left -= grant;
++        }
++        if (time == input.now_ms) {
++            for (int index = 0; index < count; ++index) {
++                const Vehicle& vehicle = input.vehicles[static_cast<std::size_t>(index)];
++                if (plugged_in(vehicle, time)) {
++                    output.setpoint_w[vehicle.id] = power[static_cast<std::size_t>(index)];
++                }
++            }
++        }
++
++        int64_t next_event = horizon;
++        auto event_it = std::upper_bound(events.begin(), events.end(), time);
++        if (event_it != events.end()) {
++            next_event = std::min(next_event, *event_it);
++        }
++        int64_t step = next_event - time;
++        if (step <= 0) {
++            break;
++        }
++        for (int index = 0; index < count; ++index) {
++            step = std::min(step, time_to_absorb(still_need[static_cast<std::size_t>(index)],
++                                                 power[static_cast<std::size_t>(index)]));
++        }
++        if (step <= 0) {
++            break;
++        }
++        bool any_power = false;
++        for (int index = 0; index < count; ++index) {
++            const int64_t watts = power[static_cast<std::size_t>(index)];
++            if (watts <= 0) {
++                continue;
++            }
++            any_power = true;
++            const int64_t add = std::min(still_need[static_cast<std::size_t>(index)], mul_nonneg(watts, step));
++            still_need[static_cast<std::size_t>(index)] -= add;
++        }
++        time += step;
++        if (!any_power) {
++            time = next_event;
++        }
++    }
++
++    std::vector<int> risk_order;
++    for (int index = 0; index < count; ++index) {
++        if (shortfall_wh(still_need[static_cast<std::size_t>(index)]) > 0) {
++            risk_order.push_back(index);
++        }
++    }
++    std::sort(risk_order.begin(), risk_order.end(), [&](int a, int b) {
++        return departs_before(input.vehicles[static_cast<std::size_t>(a)], input.vehicles[static_cast<std::size_t>(b)]);
++    });
++    for (const int index : risk_order) {
++        output.at_risk.push_back(Risk{input.vehicles[static_cast<std::size_t>(index)].id,
++                                      shortfall_wh(still_need[static_cast<std::size_t>(index)])});
++    }
++    output.all_feasible = output.at_risk.empty();
++    return output;
++}
++
++} // namespace
++
++Output plan(const Input& input) {
++    const std::vector<Slot> slots = build_slots(input);
++    std::vector<int> candidates;
++    for (int index = 0; index < static_cast<int>(input.vehicles.size()); ++index) {
++        const Vehicle& vehicle = input.vehicles[static_cast<std::size_t>(index)];
++        if (required_wms(vehicle) > 0 && can_charge(vehicle, slots)) {
++            candidates.push_back(index);
++        }
++    }
++    const std::vector<int> chosen = choose_subset(input.vehicles, slots, candidates);
++    const Allocation allocation = allocate(input.vehicles, slots, chosen);
++    return pack_plan(input, slots, allocation);
++}
++
++Output fcfs(const Input& input) {
++    return project_greedy(input, false);
++}
++
++Output edf(const Input& input) {
++    return project_greedy(input, true);
++}
++
++} // namespace depotready
+diff --git a/modules/EnergyManagement/CMakeLists.txt b/modules/EnergyManagement/CMakeLists.txt
+index 7de423c..f013602 100644
+--- a/modules/EnergyManagement/CMakeLists.txt
++++ b/modules/EnergyManagement/CMakeLists.txt
+@@ -1,4 +1,5 @@
+ ev_add_module(AcTemperatureDerating)
++ev_add_module(DepotReady)
+ ev_add_module(EnergyManager)
+ ev_add_module(EnergyNode)
+ 
+diff --git a/modules/EnergyManagement/DepotReady/CMakeLists.txt b/modules/EnergyManagement/DepotReady/CMakeLists.txt
+new file mode 100644
+index 0000000..983b8bc
+--- /dev/null
++++ b/modules/EnergyManagement/DepotReady/CMakeLists.txt
+@@ -0,0 +1,33 @@
++#
++# AUTO GENERATED - MARKED REGIONS WILL BE KEPT
++# template version 3
++#
++
++# module setup:
++#   - ${MODULE_NAME}: module name
++ev_setup_cpp_module()
++
++# ev@bcc62523-e22b-41d7-ba2f-825b493a3c97:v1
++target_sources(${MODULE_NAME}
++    PRIVATE
++        "mapping/plan_mapping.cpp"
++)
++
++target_link_libraries(${MODULE_NAME}
++    PRIVATE
++        everest::depotready
++)
++
++if(BUILD_TESTING)
++    add_subdirectory(tests)
++endif()
++# ev@bcc62523-e22b-41d7-ba2f-825b493a3c97:v1
++
++target_sources(${MODULE_NAME}
++    PRIVATE
++        "main/depotreadyImpl.cpp"
++)
++
++# ev@c55432ab-152c-45a9-9d2e-7281d50c69c3:v1
++# insert other things like install cmds etc here
++# ev@c55432ab-152c-45a9-9d2e-7281d50c69c3:v1
+diff --git a/modules/EnergyManagement/DepotReady/DepotReady.cpp b/modules/EnergyManagement/DepotReady/DepotReady.cpp
+new file mode 100644
+index 0000000..67f5fb4
+--- /dev/null
++++ b/modules/EnergyManagement/DepotReady/DepotReady.cpp
+@@ -0,0 +1,281 @@
++// SPDX-License-Identifier: Apache-2.0
++// Copyright Pionix GmbH and Contributors to EVerest
++
++#include "DepotReady.hpp"
++
++#include <everest/logging.hpp>
++
++#include <chrono>
++#include <limits>
++
++namespace module {
++namespace {
++
++constexpr const char* kSource = "DepotReady";
++
++int64_t unix_now_ms() {
++    const auto now = std::chrono::system_clock::now().time_since_epoch();
++    return std::chrono::duration_cast<std::chrono::milliseconds>(now).count();
++}
++
++types::energy::ScheduleReqEntry to_schedule_entry(const depotready_mapping::ScheduleEntry& cap) {
++    types::energy::ScheduleReqEntry entry;
++    entry.timestamp = cap.timestamp;
++    const types::energy::NumberWithSource power{static_cast<float>(cap.total_power_w), kSource};
++    const types::energy::NumberWithSource current{static_cast<float>(cap.ac_max_current_a), kSource};
++    entry.limits_to_root.total_power_W = power;
++    entry.limits_to_leaves.total_power_W = power;
++    entry.limits_to_root.ac_max_current_A = current;
++    entry.limits_to_leaves.ac_max_current_A = current;
++    if (cap.phase_count > 0) {
++        const types::energy::IntegerWithSource phases{cap.phase_count, kSource};
++        entry.limits_to_root.ac_max_phase_count = phases;
++        entry.limits_to_leaves.ac_max_phase_count = phases;
++    }
++    return entry;
++}
++
++int clamp_to_int(int64_t value) {
++    if (value > static_cast<int64_t>(std::numeric_limits<int>::max())) {
++        return std::numeric_limits<int>::max();
++    }
++    if (value < static_cast<int64_t>(std::numeric_limits<int>::min())) {
++        return std::numeric_limits<int>::min();
++    }
++    return static_cast<int>(value);
++}
++
++} // namespace
++
++DepotReady::ChargerState& DepotReady::state_for(int connector_id) {
++    ChargerState& state = m_states[connector_id];
++    state.observation.connector_id = connector_id;
++    return state;
++}
++
++void DepotReady::on_session(int connector_id, const types::evse_manager::SessionEvent& event) {
++    std::lock_guard<std::mutex> lock(m_mutex);
++    ChargerState& state = state_for(connector_id);
++    depotready_mapping::Observation& observation = state.observation;
++    const auto event_kind = event.event;
++    if (event_kind == types::evse_manager::SessionEventEnum::SessionStarted) {
++        observation.session_active = true;
++        observation.session_finished = false;
++        state.logged_missing = false;
++        observation.departure_rfc3339.reset();
++        observation.remaining_energy_wh.reset();
++        observation.maximum_power_w.reset();
++        observation.meter_at_session_start_wh.reset();
++        if (const auto started = depotready_mapping::parse_rfc3339_ms(event.timestamp)) {
++            observation.session_started_ms = *started;
++        } else {
++            observation.session_started_ms = unix_now_ms();
++            EVLOG_warning << "Connector " << connector_id << " SessionStarted timestamp is not RFC3339 UTC";
++        }
++    } else if (event_kind == types::evse_manager::SessionEventEnum::SessionResumed) {
++        observation.session_active = true;
++        observation.session_finished = false;
++        if (observation.session_started_ms == 0) {
++            if (const auto started = depotready_mapping::parse_rfc3339_ms(event.timestamp)) {
++                observation.session_started_ms = *started;
++            } else {
++                observation.session_started_ms = unix_now_ms();
++            }
++        }
++    } else if (event_kind == types::evse_manager::SessionEventEnum::SessionFinished) {
++        observation.session_active = false;
++        observation.session_finished = true;
++    }
++}
++
++void DepotReady::on_ev_info(int connector_id, const types::evse_manager::EVInfo& ev_info) {
++    std::lock_guard<std::mutex> lock(m_mutex);
++    depotready_mapping::Observation& observation = state_for(connector_id).observation;
++    if (ev_info.departure_time.has_value()) {
++        observation.departure_rfc3339 = ev_info.departure_time.value();
++    }
++    if (ev_info.remaining_energy_needed.has_value()) {
++        observation.remaining_energy_wh = static_cast<double>(ev_info.remaining_energy_needed.value());
++    }
++    if (ev_info.maximum_power_limit.has_value()) {
++        observation.maximum_power_w = static_cast<double>(ev_info.maximum_power_limit.value());
++    }
++}
++
++void DepotReady::on_meter(int connector_id, double import_wh) {
++    std::lock_guard<std::mutex> lock(m_mutex);
++    depotready_mapping::Observation& observation = state_for(connector_id).observation;
++    observation.meter_import_wh = import_wh;
++    if (observation.session_active && !observation.meter_at_session_start_wh.has_value()) {
++        observation.meter_at_session_start_wh = import_wh;
++    }
++}
++
++void DepotReady::on_capabilities(int connector_id, double total_power_w, int phase_count) {
++    std::lock_guard<std::mutex> lock(m_mutex);
++    depotready_mapping::Observation& observation = state_for(connector_id).observation;
++    observation.capability_power_w = total_power_w;
++    observation.capability_phases = phase_count;
++}
++
++void DepotReady::write_limits(external_energy_limitsIntf& node,
++                              const std::vector<depotready_mapping::ScheduleEntry>& import,
++                              const depotready_mapping::ScheduleEntry& export_entry) {
++    types::energy::ExternalLimits limits;
++    limits.schedule_import.reserve(import.size());
++    for (const depotready_mapping::ScheduleEntry& entry : import) {
++        limits.schedule_import.push_back(to_schedule_entry(entry));
++    }
++    limits.schedule_export = {to_schedule_entry(export_entry)};
++    limits.schedule_setpoints = {};
++    node.call_set_external_limits(limits);
++}
++
++void DepotReady::init() {
++    invoke_init(*p_main);
++
++    for (const auto& evse : r_evse) {
++        const auto mapping = evse->get_mapping();
++        if (!mapping.has_value()) {
++            EVLOG_error << "DepotReady evse requirement has no evse mapping; session data from that EVSE is ignored";
++            continue;
++        }
++        const int connector_id = mapping->evse;
++        evse->subscribe_session_event(
++            [this, connector_id](const types::evse_manager::SessionEvent& event) { on_session(connector_id, event); });
++        evse->subscribe_ev_info(
++            [this, connector_id](const types::evse_manager::EVInfo& ev_info) { on_ev_info(connector_id, ev_info); });
++        evse->subscribe_powermeter([this, connector_id](const types::powermeter::Powermeter& meter) {
++            on_meter(connector_id, static_cast<double>(meter.energy_Wh_import.total));
++        });
++    }
++
++    for (const auto& charger : r_charger_limits) {
++        const auto mapping = charger->get_mapping();
++        if (!mapping.has_value()) {
++            EVLOG_error << "DepotReady charger_limits requirement has no evse mapping; its capabilities are ignored";
++            continue;
++        }
++        const int connector_id = mapping->evse;
++        charger->subscribe_capabilities([this, connector_id](const types::energy::CapabilityLimits& caps) {
++            on_capabilities(connector_id, static_cast<double>(caps.total_power_W), caps.max_phase_count);
++        });
++    }
++}
++
++void DepotReady::ready() {
++    invoke_ready(*p_main);
++
++    m_plan_config.default_dwell_s = config.default_dwell_s;
++    m_plan_config.nominal_ac_voltage = config.nominal_ac_voltage;
++    m_plan_config.phase_count = config.phase_count;
++    try {
++        m_plan_config.site = depotready_mapping::parse_site_schedule(config.site_limit_schedule_json);
++        m_plan_config.route = depotready_mapping::parse_route_plan(config.route_plan_json);
++    } catch (const std::exception& error) {
++        EVLOG_error << "DepotReady configuration error: " << error.what();
++        throw;
++    }
++
++    m_plan_config.now_ms = unix_now_ms();
++    const std::vector<depotready_mapping::ScheduleEntry> site = depotready_mapping::site_schedule(m_plan_config);
++    const depotready_mapping::ScheduleEntry no_export = depotready_mapping::charger_cap(
++        0, m_plan_config.nominal_ac_voltage, m_plan_config.phase_count, m_plan_config.now_ms);
++    write_limits(*r_site_limits, site, no_export);
++
++    tick();
++    m_thread = std::thread([this] {
++        std::unique_lock<std::mutex> lock(m_mutex);
++        while (!m_stop) {
++            m_cv.wait_for(lock, std::chrono::seconds(config.update_interval), [this] { return m_stop; });
++            if (m_stop) {
++                return;
++            }
++            lock.unlock();
++            try {
++                tick();
++            } catch (const std::exception& error) {
++                EVLOG_error << "DepotReady update failed: " << error.what();
++            }
++            lock.lock();
++        }
++    });
++}
++
++void DepotReady::tick() {
++    m_plan_config.now_ms = unix_now_ms();
++    std::vector<depotready_mapping::Observation> observations;
++    {
++        std::lock_guard<std::mutex> lock(m_mutex);
++        observations.reserve(m_states.size());
++        for (const auto& entry : m_states) {
++            observations.push_back(entry.second.observation);
++        }
++    }
++
++    const depotready_mapping::TickResult result = depotready_mapping::evaluate(m_plan_config, observations);
++
++    for (int connector_id : result.omitted_connector_ids) {
++        std::lock_guard<std::mutex> lock(m_mutex);
++        const auto found = m_states.find(connector_id);
++        if (found == m_states.end() || found->second.logged_missing) {
++            continue;
++        }
++        found->second.logged_missing = true;
++        EVLOG_warning << "Connector " << connector_id
++                      << " has no departure or energy target; it receives leftover power only";
++    }
++
++    const depotready_mapping::ScheduleEntry no_export = depotready_mapping::charger_cap(
++        0, m_plan_config.nominal_ac_voltage, m_plan_config.phase_count, m_plan_config.now_ms);
++
++    std::vector<types::depotready::Setpoint> setpoints;
++    setpoints.reserve(result.chargers.size());
++    for (const depotready_mapping::ChargerUpdate& update : result.chargers) {
++        external_energy_limitsIntf* charger = nullptr;
++        for (const auto& candidate : r_charger_limits) {
++            const auto mapping = candidate->get_mapping();
++            if (mapping.has_value() && mapping->evse == update.connector_id) {
++                charger = candidate.get();
++                break;
++            }
++        }
++        if (charger == nullptr) {
++            EVLOG_error << "DepotReady has no charger_limits connection for connector " << update.connector_id;
++        } else {
++            write_limits(*charger, {update.cap}, no_export);
++        }
++        types::depotready::Setpoint published;
++        published.connector_id = update.connector_id;
++        published.power_w = clamp_to_int(update.setpoint_w);
++        setpoints.push_back(published);
++    }
++
++    std::vector<types::depotready::Risk> risks;
++    risks.reserve(result.at_risk.size());
++    for (const depotready_mapping::RiskRow& row : result.at_risk) {
++        types::depotready::Risk published;
++        published.connector_id = row.connector_id;
++        published.departure_time = row.departure_time;
++        published.shortfall_wh = clamp_to_int(row.shortfall_wh);
++        risks.push_back(published);
++    }
++
++    p_main->publish_all_feasible(result.all_feasible);
++    p_main->publish_setpoint_w(setpoints);
++    p_main->publish_at_risk(risks);
++}
++
++void DepotReady::shutdown() {
++    {
++        std::lock_guard<std::mutex> lock(m_mutex);
++        m_stop = true;
++    }
++    m_cv.notify_all();
++    if (m_thread.joinable()) {
++        m_thread.join();
++    }
++    invoke_shutdown(*p_main);
++}
++
++} // namespace module
+diff --git a/modules/EnergyManagement/DepotReady/DepotReady.hpp b/modules/EnergyManagement/DepotReady/DepotReady.hpp
+new file mode 100644
+index 0000000..ffc8925
+--- /dev/null
++++ b/modules/EnergyManagement/DepotReady/DepotReady.hpp
+@@ -0,0 +1,106 @@
++// SPDX-License-Identifier: Apache-2.0
++// Copyright Pionix GmbH and Contributors to EVerest
++#ifndef DEPOT_READY_HPP
++#define DEPOT_READY_HPP
++
++//
++// AUTO GENERATED - MARKED REGIONS WILL BE KEPT
++// template version 3
++//
++
++#include "ld-ev.hpp"
++
++// headers for provided interface implementations
++#include <generated/interfaces/depotready/Implementation.hpp>
++
++// headers for required interface implementations
++#include <generated/interfaces/evse_manager/Interface.hpp>
++#include <generated/interfaces/external_energy_limits/Interface.hpp>
++
++// ev@4bf81b14-a215-475c-a1d3-0a484ae48918:v1
++#include "mapping/plan_mapping.hpp"
++
++#include <condition_variable>
++#include <map>
++#include <mutex>
++#include <thread>
++// ev@4bf81b14-a215-475c-a1d3-0a484ae48918:v1
++
++namespace module {
++
++struct Conf {
++    int update_interval;
++    double nominal_ac_voltage;
++    int phase_count;
++    std::string site_limit_schedule_json;
++    std::string route_plan_json;
++    int default_dwell_s;
++};
++
++class DepotReady : public Everest::ModuleBase {
++public:
++    DepotReady() = delete;
++    DepotReady(const ModuleInfo& info, std::unique_ptr<depotreadyImplBase> p_main,
++               std::vector<std::unique_ptr<evse_managerIntf>> r_evse,
++               std::vector<std::unique_ptr<external_energy_limitsIntf>> r_charger_limits,
++               std::unique_ptr<external_energy_limitsIntf> r_site_limits, Conf& config) :
++        ModuleBase(info),
++        p_main(std::move(p_main)),
++        r_evse(std::move(r_evse)),
++        r_charger_limits(std::move(r_charger_limits)),
++        r_site_limits(std::move(r_site_limits)),
++        config(config) {};
++
++    const std::unique_ptr<depotreadyImplBase> p_main;
++    const std::vector<std::unique_ptr<evse_managerIntf>> r_evse;
++    const std::vector<std::unique_ptr<external_energy_limitsIntf>> r_charger_limits;
++    const std::unique_ptr<external_energy_limitsIntf> r_site_limits;
++    const Conf& config;
++
++    // ev@1fce4c5e-0ab8-41bb-90f7-14277703d2ac:v1
++    // insert your public definitions here
++    // ev@1fce4c5e-0ab8-41bb-90f7-14277703d2ac:v1
++
++protected:
++    // ev@4714b2ab-a24f-4b95-ab81-36439e1478de:v1
++    // insert your protected definitions here
++    // ev@4714b2ab-a24f-4b95-ab81-36439e1478de:v1
++
++private:
++    friend class LdEverest;
++    void init();
++    void ready();
++    void shutdown();
++
++    // ev@211cfdbe-f69a-4cd6-a4ec-f8aaa3d1b6c8:v1
++    struct ChargerState {
++        depotready_mapping::Observation observation;
++        bool logged_missing = false;
++    };
++
++    void on_session(int connector_id, const types::evse_manager::SessionEvent& event);
++    void on_ev_info(int connector_id, const types::evse_manager::EVInfo& ev_info);
++    void on_meter(int connector_id, double import_wh);
++    void on_capabilities(int connector_id, double total_power_w, int phase_count);
++    void tick();
++    void write_limits(external_energy_limitsIntf& node, const std::vector<depotready_mapping::ScheduleEntry>& import,
++                      const depotready_mapping::ScheduleEntry& export_entry);
++
++    ChargerState& state_for(int connector_id);
++
++    std::mutex m_mutex;
++    std::condition_variable m_cv;
++    bool m_stop = false;
++    std::thread m_thread;
++    std::map<int, ChargerState> m_states;
++    depotready_mapping::MappingConfig m_plan_config;
++    // ev@211cfdbe-f69a-4cd6-a4ec-f8aaa3d1b6c8:v1
++};
++
++// ev@087e516b-124c-48df-94fb-109508c7cda9:v1
++// insert other definitions here
++// ev@087e516b-124c-48df-94fb-109508c7cda9:v1
++
++} // namespace module
++
++#endif // DEPOT_READY_HPP
+diff --git a/modules/EnergyManagement/DepotReady/docs/index.rst b/modules/EnergyManagement/DepotReady/docs/index.rst
+new file mode 100644
+index 0000000..64e856a
+--- /dev/null
++++ b/modules/EnergyManagement/DepotReady/docs/index.rst
+@@ -0,0 +1,41 @@
++.. _everest_modules_handwritten_DepotReady:
++
++DepotReady
++==========
++
++Departure-aware charging plan. On each ``update_interval`` the module builds a
++``depotready::Input`` from the route plan and from the EVSEs that have a
++session, calls ``depotready::plan``, and writes the resulting watt cap to each
++charger :ref:`EnergyNode <everest_modules_EnergyNode>` through
++``external_energy_limits``. :ref:`EnergyManager <everest_modules_EnergyManager>`
++keeps its broker. ``DepotReady`` does not replace it.
++
++The site fuse stays the hardware ceiling. The operational limit, including a
++scheduled dip, is the external schedule written once from ``ready``. A current
++above ``fuse_limit_A`` is clamped by the node, so each schedule watt value has
++to stay within ``fuse_limit_A * nominal_ac_voltage * phase_count``.
++
++Requirements
++------------
++
++- ``evse``: one ``evse_manager`` per charger, 1..128. The EVSE module mapping
++  ``evse`` is that EVSE's ``connector_id``.
++- ``charger_limits``: the charger ``EnergyNode`` ``external_limits``
++  implementation, with the same ``evse`` mapping.
++- ``site_limits``: the site ``EnergyNode`` ``external_limits`` implementation.
++  Exactly one. ``DepotReady`` is the only writer on these implementations;
++  a second writer replaces the schedule.
++
++Published variables
++-------------------
++
++- ``all_feasible``: every vehicle passed to the planner can leave with the energy it needs.
++- ``setpoint_w``: array of ``{connector_id, power_w}``. The type system has no integer-keyed map.
++- ``at_risk``: array of ``{connector_id, departure_time, shortfall_wh}`` for a miss of at least 1 Wh.
++
++``ev_info.departure_time`` overrides the route plan only when it parses as RFC3339 UTC and is strictly after the current time. ``ev_info.remaining_energy_needed``, in watt-hours, replaces the route-plan need and sets delivered energy to zero. A session with neither a departure nor a need is left out of the plan, is not listed in ``at_risk``, and receives leftover power at this instant only. ``SessionFinished`` writes 0 W and 0 A even when the route plan still names that connector.
++
++Demo
++----
++
++``config/config-depotready-s2.yaml`` is the six-EVSE S2-B tree: site limit 44 kW, 11 kW from 05:30 to 06:30 on 2026-01-01 UTC, then 44 kW again. Set the 05:30 step to 22000 W for S2-A. The host clock has to be that day, or the timestamps in the module config have to be edited, because the module reads the system clock. ``EnergyManager`` ``slice_watt`` is 100 so a 7400 W cap is reachable. Charger fuses are 16 A, except connector 4 at 11 A, and the site fuse is 64 A.
+diff --git a/modules/EnergyManagement/DepotReady/main/depotreadyImpl.cpp b/modules/EnergyManagement/DepotReady/main/depotreadyImpl.cpp
+new file mode 100644
+index 0000000..78afa58
+--- /dev/null
++++ b/modules/EnergyManagement/DepotReady/main/depotreadyImpl.cpp
+@@ -0,0 +1,19 @@
++// SPDX-License-Identifier: Apache-2.0
++// Copyright Pionix GmbH and Contributors to EVerest
++
++#include "depotreadyImpl.hpp"
++
++namespace module {
++namespace main {
++
++void depotreadyImpl::init() {
++}
++
++void depotreadyImpl::ready() {
++}
++
++void depotreadyImpl::shutdown() {
++}
++
++} // namespace main
++} // namespace module
+diff --git a/modules/EnergyManagement/DepotReady/main/depotreadyImpl.hpp b/modules/EnergyManagement/DepotReady/main/depotreadyImpl.hpp
+new file mode 100644
+index 0000000..cfef557
+--- /dev/null
++++ b/modules/EnergyManagement/DepotReady/main/depotreadyImpl.hpp
+@@ -0,0 +1,61 @@
++// SPDX-License-Identifier: Apache-2.0
++// Copyright Pionix GmbH and Contributors to EVerest
++#ifndef MAIN_DEPOTREADY_IMPL_HPP
++#define MAIN_DEPOTREADY_IMPL_HPP
++
++//
++// AUTO GENERATED - MARKED REGIONS WILL BE KEPT
++// template version 4
++//
++
++#include <generated/interfaces/depotready/Implementation.hpp>
++
++#include "../DepotReady.hpp"
++
++// ev@75ac1216-19eb-4182-a85c-820f1fc2c091:v1
++// insert your custom include headers here
++// ev@75ac1216-19eb-4182-a85c-820f1fc2c091:v1
++
++namespace module {
++namespace main {
++
++struct Conf {};
++
++class depotreadyImpl : public depotreadyImplBase {
++public:
++    depotreadyImpl() = delete;
++    depotreadyImpl(Everest::ModuleAdapter* ev, const Everest::PtrContainer<DepotReady>& mod, Conf& config) :
++        depotreadyImplBase(ev, "main"), mod(mod), config(config) {};
++
++    // ev@8ea32d28-373f-4c90-ae5e-b4fcc74e2a61:v1
++    // insert your public definitions here
++    // ev@8ea32d28-373f-4c90-ae5e-b4fcc74e2a61:v1
++
++protected:
++    // no commands defined for this interface
++
++    // ev@d2d1847a-7b88-41dd-ad07-92785f06f5c4:v1
++    // insert your protected definitions here
++    // ev@d2d1847a-7b88-41dd-ad07-92785f06f5c4:v1
++
++private:
++    const Everest::PtrContainer<DepotReady>& mod;
++    const Conf& config;
++
++    virtual void init() override;
++    virtual void ready() override;
++    void shutdown() override;
++
++    // ev@3370e4dd-95f4-47a9-aaec-ea76f34a66c9:v1
++    // insert your private definitions here
++    // ev@3370e4dd-95f4-47a9-aaec-ea76f34a66c9:v1
++};
++
++// ev@3d7da0ad-02c2-493d-9920-0bbbd56b9876:v1
++// insert other definitions here
++// ev@3d7da0ad-02c2-493d-9920-0bbbd56b9876:v1
++
++} // namespace main
++} // namespace module
++
++#endif // MAIN_DEPOTREADY_IMPL_HPP
+diff --git a/modules/EnergyManagement/DepotReady/manifest.yaml b/modules/EnergyManagement/DepotReady/manifest.yaml
+new file mode 100644
+index 0000000..d05b3d8
+--- /dev/null
++++ b/modules/EnergyManagement/DepotReady/manifest.yaml
+@@ -0,0 +1,66 @@
++description: >-
++  Departure-aware charging plan. Each update reads the plugged-in vehicles and
++  the route plan, calls the depotready planner, and writes the resulting power
++  cap to each charger EnergyNode. EnergyManager keeps its broker and turns
++  those caps into the limits each EVSE follows.
++config:
++  update_interval:
++    description: How often the plan runs and charger caps are written, in seconds.
++    type: integer
++    minimum: 1
++    default: 1
++  nominal_ac_voltage:
++    description: >-
++      Phase-to-neutral voltage used to turn a watt cap into amperes. Match
++      EnergyManager nominal_ac_voltage and each EnergyNode nominal_voltage_V.
++    type: number
++    minimum: 1.0
++    default: 230
++  phase_count:
++    description: Phase count used until a charger node publishes capabilities.
++    type: integer
++    minimum: 1
++    maximum: 3
++    default: 3
++  site_limit_schedule_json:
++    description: >-
++      JSON array of {"from": "<RFC3339 UTC>", "site_w": <watts>}. Piecewise
++      constant. The last step holds forever. An empty array is 0 W.
++    type: string
++    default: "[]"
++  route_plan_json:
++    description: >-
++      JSON array of {"connector_id": <int>, "arrive": "<RFC3339 UTC>",
++      "depart": "<RFC3339 UTC>", "need_wh": <int>, "max_w": <int>,
++      "pinned": <bool>}. Forecast arrivals stay in the plan so later slots
++      are reserved. pinned defaults to false.
++    type: string
++    default: "[]"
++  default_dwell_s:
++    description: >-
++      Departure used when the vehicle and the route plan both omit one.
++      Seconds after SessionStarted. 0 leaves the deadline unknown.
++    type: integer
++    minimum: 0
++    default: 0
++provides:
++  main:
++    interface: depotready
++    description: Feasibility, per-connector caps, and vehicles that will miss their energy
++requires:
++  evse:
++    interface: evse_manager
++    min_connections: 1
++    max_connections: 128
++  charger_limits:
++    interface: external_energy_limits
++    min_connections: 1
++    max_connections: 128
++  site_limits:
++    interface: external_energy_limits
++    min_connections: 1
++    max_connections: 1
++metadata:
++  license: https://opensource.org/licenses/Apache-2.0
++  authors:
++    - Chandrakant Dubey
+diff --git a/modules/EnergyManagement/DepotReady/mapping/plan_mapping.cpp b/modules/EnergyManagement/DepotReady/mapping/plan_mapping.cpp
+new file mode 100644
+index 0000000..0e7314b
+--- /dev/null
++++ b/modules/EnergyManagement/DepotReady/mapping/plan_mapping.cpp
+@@ -0,0 +1,422 @@
++// SPDX-License-Identifier: Apache-2.0
++// Copyright Pionix GmbH and Contributors to EVerest
++
++#include "plan_mapping.hpp"
++
++#include <nlohmann/json.hpp>
++
++#include <algorithm>
++#include <cmath>
++#include <cstdio>
++#include <stdexcept>
++
++namespace depotready_mapping {
++namespace {
++
++int64_t days_from_civil(int year, unsigned month, unsigned day) {
++    year -= month <= 2;
++    const int era = (year >= 0 ? year : year - 399) / 400;
++    const unsigned year_of_era = static_cast<unsigned>(year - era * 400);
++    const unsigned day_of_year = (153 * (month + (month > 2 ? -3 : 9)) + 2) / 5 + day - 1;
++    const unsigned day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
++    return static_cast<int64_t>(era) * 146097 + static_cast<int64_t>(day_of_era) - 719468;
++}
++
++bool read_int(const std::string& text, std::size_t& index, int digits, int& value) {
++    if (index + static_cast<std::size_t>(digits) > text.size()) {
++        return false;
++    }
++    int parsed = 0;
++    for (int i = 0; i < digits; ++i) {
++        const char ch = text[index++];
++        if (ch < '0' || ch > '9') {
++            return false;
++        }
++        parsed = parsed * 10 + (ch - '0');
++    }
++    value = parsed;
++    return true;
++}
++
++int64_t positive_min(const std::vector<int64_t>& values) {
++    int64_t chosen = 0;
++    bool any = false;
++    for (const int64_t value : values) {
++        if (value <= 0) {
++            continue;
++        }
++        if (!any || value < chosen) {
++            chosen = value;
++            any = true;
++        }
++    }
++    return chosen;
++}
++
++int64_t site_watts_at(const std::vector<SiteStep>& site, int64_t now_ms) {
++    int64_t watts = 0;
++    for (const SiteStep& step : site) {
++        if (step.from_ms <= now_ms) {
++            watts = step.site_w;
++        }
++    }
++    return std::max<int64_t>(watts, 0);
++}
++
++const RouteStop* find_route(const std::vector<RouteStop>& route, int connector_id) {
++    for (const RouteStop& stop : route) {
++        if (stop.connector_id == connector_id) {
++            return &stop;
++        }
++    }
++    return nullptr;
++}
++
++} // namespace
++
++std::optional<int64_t> parse_rfc3339_ms(const std::string& text) {
++    std::size_t index = 0;
++    int year = 0;
++    int month = 0;
++    int day = 0;
++    int hour = 0;
++    int minute = 0;
++    int second = 0;
++    if (!read_int(text, index, 4, year) || index >= text.size() || text[index++] != '-') {
++        return std::nullopt;
++    }
++    if (!read_int(text, index, 2, month) || index >= text.size() || text[index++] != '-') {
++        return std::nullopt;
++    }
++    if (!read_int(text, index, 2, day) || index >= text.size() || text[index++] != 'T') {
++        return std::nullopt;
++    }
++    if (!read_int(text, index, 2, hour) || index >= text.size() || text[index++] != ':') {
++        return std::nullopt;
++    }
++    if (!read_int(text, index, 2, minute) || index >= text.size() || text[index++] != ':') {
++        return std::nullopt;
++    }
++    if (!read_int(text, index, 2, second)) {
++        return std::nullopt;
++    }
++    if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59 || second > 60) {
++        return std::nullopt;
++    }
++    if (index < text.size() && text[index] == '.') {
++        ++index;
++        if (index >= text.size() || text[index] < '0' || text[index] > '9') {
++            return std::nullopt;
++        }
++        while (index < text.size() && text[index] >= '0' && text[index] <= '9') {
++            ++index;
++        }
++    }
++    if (index < text.size() && text[index] == 'Z') {
++        ++index;
++    } else if (index + 6 <= text.size() && text[index] == '+' && text.substr(index, 6) == "+00:00") {
++        index += 6;
++    } else {
++        return std::nullopt;
++    }
++    if (index != text.size()) {
++        return std::nullopt;
++    }
++    const int64_t days = days_from_civil(year, static_cast<unsigned>(month), static_cast<unsigned>(day));
++    return days * 86400000LL + static_cast<int64_t>(hour) * 3600000LL + static_cast<int64_t>(minute) * 60000LL +
++           static_cast<int64_t>(second) * 1000LL;
++}
++
++std::string format_rfc3339(int64_t unix_ms) {
++    int64_t seconds = unix_ms / 1000;
++    if (unix_ms < 0 && unix_ms % 1000 != 0) {
++        --seconds;
++    }
++    int64_t days = seconds / 86400;
++    int second_of_day = static_cast<int>(seconds % 86400);
++    if (second_of_day < 0) {
++        second_of_day += 86400;
++        --days;
++    }
++    // Civil from days, inverse of days_from_civil, for the timestamps this module writes.
++    int64_t z = days + 719468;
++    const int64_t era = (z >= 0 ? z : z - 146096) / 146097;
++    const unsigned day_of_era = static_cast<unsigned>(z - era * 146097);
++    const unsigned year_of_era = (day_of_era - day_of_era / 1460 + day_of_era / 36524 - day_of_era / 146096) / 365;
++    const int year = static_cast<int>(year_of_era) + static_cast<int>(era) * 400;
++    const unsigned day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
++    const unsigned mp = (5 * day_of_year + 2) / 153;
++    const unsigned day = day_of_year - (153 * mp + 2) / 5 + 1;
++    const unsigned month = mp < 10 ? mp + 3 : mp - 9;
++    const int full_year = year + (month <= 2);
++    const int hour = second_of_day / 3600;
++    const int minute = (second_of_day % 3600) / 60;
++    const int second = second_of_day % 60;
++
++    char buffer[64];
++    std::snprintf(buffer, sizeof(buffer), "%04d-%02u-%02uT%02d:%02d:%02dZ", full_year, month, day, hour, minute,
++                  second);
++    return buffer;
++}
++
++std::vector<SiteStep> parse_site_schedule(const std::string& json_text) {
++    const nlohmann::json parsed = nlohmann::json::parse(json_text);
++    if (!parsed.is_array()) {
++        throw std::runtime_error("site_limit_schedule_json must be an array");
++    }
++    std::vector<SiteStep> steps;
++    for (const auto& item : parsed) {
++        SiteStep step;
++        step.from = item.at("from").get<std::string>();
++        const auto from_ms = parse_rfc3339_ms(step.from);
++        if (!from_ms) {
++            throw std::runtime_error("site limit from is not RFC3339 UTC: " + step.from);
++        }
++        step.from_ms = *from_ms;
++        step.site_w = item.at("site_w").get<int64_t>();
++        steps.push_back(std::move(step));
++    }
++    return steps;
++}
++
++std::vector<RouteStop> parse_route_plan(const std::string& json_text) {
++    const nlohmann::json parsed = nlohmann::json::parse(json_text);
++    if (!parsed.is_array()) {
++        throw std::runtime_error("route_plan_json must be an array");
++    }
++    std::vector<RouteStop> stops;
++    for (const auto& item : parsed) {
++        RouteStop stop;
++        stop.connector_id = item.at("connector_id").get<int>();
++        stop.arrive = item.at("arrive").get<std::string>();
++        stop.depart = item.at("depart").get<std::string>();
++        if (!parse_rfc3339_ms(stop.arrive) || !parse_rfc3339_ms(stop.depart)) {
++            throw std::runtime_error("route plan time is not RFC3339 UTC for connector " +
++                                     std::to_string(stop.connector_id));
++        }
++        stop.need_wh = item.at("need_wh").get<int64_t>();
++        stop.max_w = item.at("max_w").get<int64_t>();
++        stop.pinned = item.value("pinned", false);
++        stops.push_back(std::move(stop));
++    }
++    return stops;
++}
++
++ScheduleEntry charger_cap(int64_t setpoint_w, double nominal_ac_voltage, int phase_count, int64_t now_ms) {
++    ScheduleEntry entry;
++    entry.timestamp = format_rfc3339(now_ms);
++    entry.total_power_w = std::max<int64_t>(setpoint_w, 0);
++    entry.phase_count = std::max(phase_count, 0);
++    if (nominal_ac_voltage > 0.0 && entry.phase_count > 0) {
++        entry.ac_max_current_a =
++            static_cast<double>(entry.total_power_w) / (nominal_ac_voltage * static_cast<double>(entry.phase_count));
++    }
++    return entry;
++}
++
++std::vector<ScheduleEntry> site_schedule(const MappingConfig& config) {
++    std::vector<ScheduleEntry> entries;
++    if (config.site.empty()) {
++        entries.push_back(charger_cap(0, config.nominal_ac_voltage, config.phase_count, config.now_ms));
++        return entries;
++    }
++    for (const SiteStep& step : config.site) {
++        ScheduleEntry entry = charger_cap(step.site_w, config.nominal_ac_voltage, config.phase_count, step.from_ms);
++        entry.timestamp = step.from;
++        entries.push_back(std::move(entry));
++    }
++    return entries;
++}
++
++TickResult evaluate(const MappingConfig& config, const std::vector<Observation>& observations) {
++    std::vector<int> connector_ids;
++    auto add_id = [&connector_ids](int connector_id) {
++        if (std::find(connector_ids.begin(), connector_ids.end(), connector_id) == connector_ids.end()) {
++            connector_ids.push_back(connector_id);
++        }
++    };
++    for (const RouteStop& stop : config.route) {
++        add_id(stop.connector_id);
++    }
++    for (const Observation& observation : observations) {
++        add_id(observation.connector_id);
++    }
++    std::sort(connector_ids.begin(), connector_ids.end());
++
++    depotready::Input input;
++    input.now_ms = config.now_ms;
++    for (const SiteStep& step : config.site) {
++        input.limits.push_back({step.from_ms, step.site_w});
++    }
++
++    struct Pending {
++        int connector_id = 0;
++        bool in_plan = false;
++        bool session_active = false;
++        int64_t max_w = 0;
++        int phases = 0;
++        std::string departure_rfc3339;
++    };
++    std::vector<Pending> pending;
++    TickResult result;
++
++    for (const int connector_id : connector_ids) {
++        const Observation* observation = nullptr;
++        for (const Observation& candidate : observations) {
++            if (candidate.connector_id == connector_id) {
++                observation = &candidate;
++                break;
++            }
++        }
++        const RouteStop* route = find_route(config.route, connector_id);
++        const bool finished = observation != nullptr && observation->session_finished;
++        const bool active = observation != nullptr && observation->session_active && !finished;
++
++        Pending row;
++        row.connector_id = connector_id;
++        row.session_active = active;
++        row.phases = config.phase_count;
++        if (observation != nullptr && observation->capability_phases && *observation->capability_phases > 0) {
++            row.phases = *observation->capability_phases;
++        }
++
++        if (finished || (route == nullptr && !active)) {
++            pending.push_back(row);
++            continue;
++        }
++
++        std::optional<int64_t> depart_ms;
++        std::string depart_text;
++        if (active && observation->departure_rfc3339) {
++            const auto parsed = parse_rfc3339_ms(*observation->departure_rfc3339);
++            if (parsed && *parsed > config.now_ms) {
++                depart_ms = *parsed;
++                depart_text = *observation->departure_rfc3339;
++            }
++        }
++        if (!depart_ms && route != nullptr) {
++            depart_ms = parse_rfc3339_ms(route->depart);
++            depart_text = route->depart;
++        }
++        if (!depart_ms && active && config.default_dwell_s > 0) {
++            depart_ms = observation->session_started_ms + static_cast<int64_t>(config.default_dwell_s) * 1000;
++            depart_text = format_rfc3339(*depart_ms);
++        }
++
++        std::optional<int64_t> need_wh;
++        int64_t delivered_wh = 0;
++        if (active && observation->remaining_energy_wh && *observation->remaining_energy_wh >= 0.0) {
++            need_wh = static_cast<int64_t>(std::ceil(*observation->remaining_energy_wh));
++            delivered_wh = 0;
++        } else if (route != nullptr) {
++            need_wh = route->need_wh;
++            if (active && observation->meter_import_wh && observation->meter_at_session_start_wh) {
++                const double delta = *observation->meter_import_wh - *observation->meter_at_session_start_wh;
++                if (delta > 0.0) {
++                    delivered_wh = static_cast<int64_t>(std::floor(delta));
++                }
++            }
++        }
++
++        std::vector<int64_t> power_limits;
++        if (active && observation->maximum_power_w) {
++            power_limits.push_back(static_cast<int64_t>(std::floor(*observation->maximum_power_w)));
++        }
++        if (observation != nullptr && observation->capability_power_w) {
++            power_limits.push_back(static_cast<int64_t>(std::floor(*observation->capability_power_w)));
++        }
++        if (route != nullptr) {
++            power_limits.push_back(route->max_w);
++        }
++        row.max_w = positive_min(power_limits);
++
++        if (!depart_ms || !need_wh) {
++            if (active) {
++                result.omitted_connector_ids.push_back(connector_id);
++            }
++            pending.push_back(row);
++            continue;
++        }
++
++        int64_t arrive_ms = 0;
++        if (route != nullptr) {
++            arrive_ms = *parse_rfc3339_ms(route->arrive);
++        }
++        if (active) {
++            arrive_ms = observation->session_started_ms;
++        }
++
++        depotready::Vehicle vehicle;
++        vehicle.id = std::to_string(connector_id);
++        vehicle.arrive_ms = arrive_ms;
++        vehicle.depart_ms = *depart_ms;
++        vehicle.need_wh = *need_wh;
++        vehicle.delivered_wh = delivered_wh;
++        vehicle.max_w = row.max_w;
++        vehicle.pinned = route != nullptr && route->pinned;
++        input.vehicles.push_back(std::move(vehicle));
++        row.in_plan = true;
++        row.departure_rfc3339 = depart_text;
++        pending.push_back(row);
++    }
++
++    const depotready::Output output = depotready::plan(input);
++    result.all_feasible = output.all_feasible;
++
++    std::vector<int> omitted_active;
++    for (const Pending& row : pending) {
++        if (!row.in_plan && row.session_active && row.max_w > 0) {
++            omitted_active.push_back(row.connector_id);
++        }
++    }
++    std::sort(omitted_active.begin(), omitted_active.end());
++
++    int64_t used_w = 0;
++    for (const auto& setpoint : output.setpoint_w) {
++        used_w += setpoint.second;
++    }
++    int64_t leftover_w = site_watts_at(config.site, config.now_ms) - used_w;
++    if (leftover_w < 0) {
++        leftover_w = 0;
++    }
++
++    for (const Pending& row : pending) {
++        int64_t setpoint_w = 0;
++        if (row.session_active && row.in_plan) {
++            const auto found = output.setpoint_w.find(std::to_string(row.connector_id));
++            if (found != output.setpoint_w.end()) {
++                setpoint_w = found->second;
++            }
++        } else if (row.session_active &&
++                   std::find(omitted_active.begin(), omitted_active.end(), row.connector_id) != omitted_active.end()) {
++            const int64_t give = std::min(row.max_w, leftover_w);
++            setpoint_w = give;
++            leftover_w -= give;
++        }
++        ChargerUpdate update;
++        update.connector_id = row.connector_id;
++        update.setpoint_w = setpoint_w;
++        update.cap = charger_cap(setpoint_w, config.nominal_ac_voltage, row.phases, config.now_ms);
++        result.chargers.push_back(std::move(update));
++    }
++
++    for (const depotready::Risk& risk : output.at_risk) {
++        RiskRow row;
++        try {
++            row.connector_id = std::stoi(risk.id);
++        } catch (const std::exception&) {
++            continue;
++        }
++        row.shortfall_wh = risk.shortfall_wh;
++        for (const Pending& item : pending) {
++            if (item.connector_id == row.connector_id) {
++                row.departure_time = item.departure_rfc3339;
++                break;
++            }
++        }
++        result.at_risk.push_back(std::move(row));
++    }
++    return result;
++}
++
++} // namespace depotready_mapping
+diff --git a/modules/EnergyManagement/DepotReady/mapping/plan_mapping.hpp b/modules/EnergyManagement/DepotReady/mapping/plan_mapping.hpp
+new file mode 100644
+index 0000000..9c59092
+--- /dev/null
++++ b/modules/EnergyManagement/DepotReady/mapping/plan_mapping.hpp
+@@ -0,0 +1,92 @@
++// SPDX-License-Identifier: Apache-2.0
++// Copyright Pionix GmbH and Contributors to EVerest
++#pragma once
++
++#include <depotready/planner.hpp>
++
++#include <cstdint>
++#include <optional>
++#include <string>
++#include <vector>
++
++namespace depotready_mapping {
++
++struct Observation {
++    int connector_id = 0;
++    bool session_active = false;
++    bool session_finished = false;
++    int64_t session_started_ms = 0;
++    std::optional<std::string> departure_rfc3339;
++    std::optional<double> remaining_energy_wh;
++    std::optional<double> maximum_power_w;
++    std::optional<double> meter_import_wh;
++    std::optional<double> meter_at_session_start_wh;
++    std::optional<double> capability_power_w;
++    std::optional<int> capability_phases;
++};
++
++struct RouteStop {
++    int connector_id = 0;
++    std::string arrive;
++    std::string depart;
++    int64_t need_wh = 0;
++    int64_t max_w = 0;
++    bool pinned = false;
++};
++
++struct SiteStep {
++    std::string from;
++    int64_t from_ms = 0;
++    int64_t site_w = 0;
++};
++
++struct MappingConfig {
++    int64_t now_ms = 0;
++    int default_dwell_s = 0;
++    double nominal_ac_voltage = 230.0;
++    int phase_count = 3;
++    std::vector<SiteStep> site;
++    std::vector<RouteStop> route;
++};
++
++struct ScheduleEntry {
++    std::string timestamp;
++    int64_t total_power_w = 0;
++    double ac_max_current_a = 0.0;
++    int phase_count = 0;
++};
++
++struct ChargerUpdate {
++    int connector_id = 0;
++    int64_t setpoint_w = 0;
++    ScheduleEntry cap;
++};
++
++struct RiskRow {
++    int connector_id = 0;
++    std::string departure_time;
++    int64_t shortfall_wh = 0;
++};
++
++struct TickResult {
++    std::vector<ChargerUpdate> chargers;
++    bool all_feasible = false;
++    std::vector<RiskRow> at_risk;
++    // Active sessions left out of plan() because departure or energy is unknown.
++    std::vector<int> omitted_connector_ids;
++};
++
++// RFC3339 UTC, seconds precision: 2026-01-01T05:30:00Z. Also accepts a fractional
++// second and a +00:00 offset. Returns nullopt when the text is not that form.
++std::optional<int64_t> parse_rfc3339_ms(const std::string& text);
++std::string format_rfc3339(int64_t unix_ms);
++
++std::vector<SiteStep> parse_site_schedule(const std::string& json_text);
++std::vector<RouteStop> parse_route_plan(const std::string& json_text);
++
++std::vector<ScheduleEntry> site_schedule(const MappingConfig& config);
++ScheduleEntry charger_cap(int64_t setpoint_w, double nominal_ac_voltage, int phase_count, int64_t now_ms);
++
++TickResult evaluate(const MappingConfig& config, const std::vector<Observation>& observations);
++
++} // namespace depotready_mapping
+diff --git a/modules/EnergyManagement/DepotReady/tests/CMakeLists.txt b/modules/EnergyManagement/DepotReady/tests/CMakeLists.txt
+new file mode 100644
+index 0000000..148f536
+--- /dev/null
++++ b/modules/EnergyManagement/DepotReady/tests/CMakeLists.txt
+@@ -0,0 +1,19 @@
++set(PLAN_MAPPING_TEST_TARGET ${PROJECT_NAME}_plan_mapping_tests)
++
++add_executable(${PLAN_MAPPING_TEST_TARGET}
++    plan_mapping_test.cpp
++    ${CMAKE_CURRENT_SOURCE_DIR}/../mapping/plan_mapping.cpp
++)
++
++target_include_directories(${PLAN_MAPPING_TEST_TARGET} PRIVATE
++    ${CMAKE_CURRENT_SOURCE_DIR}/..
++)
++
++target_link_libraries(${PLAN_MAPPING_TEST_TARGET} PRIVATE
++    GTest::gtest_main
++    nlohmann_json::nlohmann_json
++    everest::depotready
++)
++
++add_test(${PLAN_MAPPING_TEST_TARGET} ${PLAN_MAPPING_TEST_TARGET})
++ev_register_test_target(${PLAN_MAPPING_TEST_TARGET})
+diff --git a/modules/EnergyManagement/DepotReady/tests/plan_mapping_test.cpp b/modules/EnergyManagement/DepotReady/tests/plan_mapping_test.cpp
+new file mode 100644
+index 0000000..42583dc
+--- /dev/null
++++ b/modules/EnergyManagement/DepotReady/tests/plan_mapping_test.cpp
+@@ -0,0 +1,296 @@
++// SPDX-License-Identifier: Apache-2.0
++// Copyright Pionix GmbH and Contributors to EVerest
++
++#include "mapping/plan_mapping.hpp"
++
++#include <gtest/gtest.h>
++
++#include <cstdint>
++#include <iostream>
++#include <map>
++#include <string>
++
++namespace {
++
++constexpr int64_t kWhWms = 3600000;
++
++int64_t ms(const char* text) {
++    const auto parsed = depotready_mapping::parse_rfc3339_ms(text);
++    EXPECT_TRUE(parsed.has_value()) << text;
++    return parsed.value_or(0);
++}
++
++depotready_mapping::MappingConfig base_config(int64_t now_ms, int64_t site_w) {
++    depotready_mapping::MappingConfig config;
++    config.now_ms = now_ms;
++    config.nominal_ac_voltage = 230.0;
++    config.phase_count = 3;
++    depotready_mapping::SiteStep step;
++    step.from = "2026-01-01T00:00:00Z";
++    step.from_ms = ms("2026-01-01T00:00:00Z");
++    step.site_w = site_w;
++    config.site.push_back(step);
++    return config;
++}
++
++depotready_mapping::RouteStop stop(int connector_id, const char* arrive, const char* depart, int64_t need_wh,
++                                   int64_t max_w) {
++    depotready_mapping::RouteStop route;
++    route.connector_id = connector_id;
++    route.arrive = arrive;
++    route.depart = depart;
++    route.need_wh = need_wh;
++    route.max_w = max_w;
++    return route;
++}
++
++const depotready_mapping::ChargerUpdate* find_charger(const depotready_mapping::TickResult& result, int connector_id) {
++    for (const auto& update : result.chargers) {
++        if (update.connector_id == connector_id) {
++            return &update;
++        }
++    }
++    return nullptr;
++}
++
++TEST(PlanMapping, Rfc3339RoundTrip) {
++    const int64_t stamp = ms("2026-01-01T05:30:00Z");
++    EXPECT_EQ(depotready_mapping::format_rfc3339(stamp), "2026-01-01T05:30:00Z");
++    EXPECT_TRUE(depotready_mapping::parse_rfc3339_ms("2026-01-01T05:30:00.5Z").has_value());
++    EXPECT_EQ(depotready_mapping::parse_rfc3339_ms("2026-01-01T05:30:00+00:00"), stamp);
++    EXPECT_FALSE(depotready_mapping::parse_rfc3339_ms("2026-01-01 05:30:00Z").has_value());
++}
++
++TEST(PlanMapping, RejectsInvalidJson) {
++    EXPECT_THROW(depotready_mapping::parse_site_schedule("{"), std::exception);
++    EXPECT_THROW(depotready_mapping::parse_route_plan("{\"connector_id\":1}"), std::exception);
++}
++
++TEST(PlanMapping, DepartureEqualToNowKeepsTheRoute) {
++    const int64_t now = ms("2026-01-01T05:00:00Z");
++    depotready_mapping::MappingConfig config = base_config(now, 100000);
++    config.route.push_back(stop(1, "2026-01-01T04:00:00Z", "2026-01-01T06:00:00Z", 1001, 100000));
++
++    depotready_mapping::Observation observation;
++    observation.connector_id = 1;
++    observation.session_active = true;
++    observation.session_started_ms = ms("2026-01-01T04:00:00Z");
++    observation.departure_rfc3339 = "2026-01-01T05:00:00Z";
++    observation.remaining_energy_wh = 1001;
++
++    const depotready_mapping::TickResult result = depotready_mapping::evaluate(config, {observation});
++    const auto* charger = find_charger(result, 1);
++    ASSERT_NE(charger, nullptr);
++    // One hour remains on the route, so 1001 Wh is 1001 W. A departure of "now" is not used.
++    EXPECT_EQ(charger->setpoint_w, 1001);
++}
++
++TEST(PlanMapping, LaterDepartureAndRemainingEnergyIgnoreTheMeter) {
++    const int64_t now = ms("2026-01-01T05:00:00Z");
++    depotready_mapping::MappingConfig config = base_config(now, 100000);
++    config.route.push_back(stop(1, "2026-01-01T04:00:00Z", "2026-01-01T07:00:00Z", 50, 100000));
++
++    depotready_mapping::Observation observation;
++    observation.connector_id = 1;
++    observation.session_active = true;
++    observation.session_started_ms = ms("2026-01-01T04:00:00Z");
++    observation.departure_rfc3339 = "2026-01-01T05:01:00Z";
++    observation.remaining_energy_wh = 1000.2;
++    observation.meter_at_session_start_wh = 0;
++    observation.meter_import_wh = 5000;
++
++    const depotready_mapping::TickResult result = depotready_mapping::evaluate(config, {observation});
++    const auto* charger = find_charger(result, 1);
++    ASSERT_NE(charger, nullptr);
++    // ceil(1000.2) Wh in one minute, with delivered energy forced to 0.
++    EXPECT_EQ(charger->setpoint_w, 1001 * kWhWms / 60000);
++}
++
++TEST(PlanMapping, RouteNeedUsesFlooredMeterDelta) {
++    const int64_t now = ms("2026-01-01T05:00:00Z");
++    depotready_mapping::MappingConfig config = base_config(now, 100000);
++    config.route.push_back(stop(1, "2026-01-01T04:00:00Z", "2026-01-01T06:00:00Z", 1001, 100000));
++
++    depotready_mapping::Observation observation;
++    observation.connector_id = 1;
++    observation.session_active = true;
++    observation.session_started_ms = ms("2026-01-01T04:00:00Z");
++    observation.meter_at_session_start_wh = 10;
++    observation.meter_import_wh = 510.4;
++
++    const depotready_mapping::TickResult result = depotready_mapping::evaluate(config, {observation});
++    const auto* charger = find_charger(result, 1);
++    ASSERT_NE(charger, nullptr);
++    // floor(500.4) Wh already delivered, 501 Wh left across one hour.
++    EXPECT_EQ(charger->setpoint_w, 501);
++}
++
++TEST(PlanMapping, MissingDepartureGetsLeftoverOnly) {
++    const int64_t now = ms("2026-01-01T05:00:00Z");
++    depotready_mapping::MappingConfig config = base_config(now, 11000);
++    config.route.push_back(stop(1, "2026-01-01T04:00:00Z", "2026-01-01T06:00:00Z", 11000, 11000));
++
++    depotready_mapping::Observation planned;
++    planned.connector_id = 1;
++    planned.session_active = true;
++    planned.session_started_ms = ms("2026-01-01T04:00:00Z");
++
++    depotready_mapping::Observation omitted;
++    omitted.connector_id = 2;
++    omitted.session_active = true;
++    omitted.session_started_ms = now;
++    omitted.maximum_power_w = 11000;
++
++    const depotready_mapping::TickResult result = depotready_mapping::evaluate(config, {planned, omitted});
++    const auto* planned_cap = find_charger(result, 1);
++    const auto* omitted_cap = find_charger(result, 2);
++    ASSERT_NE(planned_cap, nullptr);
++    ASSERT_NE(omitted_cap, nullptr);
++    EXPECT_EQ(planned_cap->setpoint_w, 11000);
++    EXPECT_EQ(omitted_cap->setpoint_w, 0);
++    EXPECT_TRUE(result.at_risk.empty());
++    ASSERT_EQ(result.omitted_connector_ids.size(), 1u);
++    EXPECT_EQ(result.omitted_connector_ids[0], 2);
++}
++
++TEST(PlanMapping, FinishedSessionIsZero) {
++    const int64_t now = ms("2026-01-01T05:00:00Z");
++    depotready_mapping::MappingConfig config = base_config(now, 44000);
++    config.route.push_back(stop(1, "2026-01-01T04:00:00Z", "2026-01-01T07:30:00Z", 11000, 11000));
++
++    depotready_mapping::Observation observation;
++    observation.connector_id = 1;
++    observation.session_finished = true;
++    observation.session_active = false;
++
++    const depotready_mapping::TickResult result = depotready_mapping::evaluate(config, {observation});
++    const auto* charger = find_charger(result, 1);
++    ASSERT_NE(charger, nullptr);
++    EXPECT_EQ(charger->setpoint_w, 0);
++    EXPECT_EQ(charger->cap.total_power_w, 0);
++    EXPECT_DOUBLE_EQ(charger->cap.ac_max_current_a, 0.0);
++    EXPECT_TRUE(result.at_risk.empty());
++}
++
++struct Van {
++    int connector_id;
++    const char* arrive;
++    const char* depart;
++    int64_t max_w;
++};
++
++const Van kS2[] = {
++    {1, "2026-01-01T04:00:00Z", "2026-01-01T07:30:00Z", 11000},
++    {2, "2026-01-01T04:45:00Z", "2026-01-01T07:45:00Z", 11000},
++    {3, "2026-01-01T04:45:00Z", "2026-01-01T08:00:00Z", 11000},
++    {4, "2026-01-01T04:45:00Z", "2026-01-01T07:00:00Z", 7400},
++    {5, "2026-01-01T05:20:00Z", "2026-01-01T06:30:00Z", 11000},
++    {6, "2026-01-01T05:20:00Z", "2026-01-01T06:30:00Z", 11000},
++};
++
++int64_t simulate_s2(int64_t dip_w, std::map<int, int64_t>* short_wh) {
++    depotready_mapping::MappingConfig config;
++    config.nominal_ac_voltage = 230.0;
++    config.phase_count = 3;
++    const char* steps[][2] = {
++        {"2026-01-01T00:00:00Z", "44000"},
++        {"2026-01-01T05:30:00Z", nullptr},
++        {"2026-01-01T06:30:00Z", "44000"},
++    };
++    for (const auto& step_text : steps) {
++        depotready_mapping::SiteStep step;
++        step.from = step_text[0];
++        step.from_ms = ms(step_text[0]);
++        step.site_w = step_text[1] == nullptr ? dip_w : std::stoll(step_text[1]);
++        config.site.push_back(step);
++    }
++    for (const Van& van : kS2) {
++        config.route.push_back(stop(van.connector_id, van.arrive, van.depart, 11000, van.max_w));
++    }
++
++    const int64_t dip_start = ms("2026-01-01T05:30:00Z");
++    const int64_t dip_end = ms("2026-01-01T06:30:00Z");
++    const int64_t start = ms("2026-01-01T04:00:00Z");
++    const int64_t end = ms("2026-01-01T08:00:00Z");
++    std::map<int, int64_t> delivered_wms;
++    std::map<int, int64_t> arrive_ms;
++    std::map<int, int64_t> depart_ms;
++    for (const Van& van : kS2) {
++        delivered_wms[van.connector_id] = 0;
++        arrive_ms[van.connector_id] = ms(van.arrive);
++        depart_ms[van.connector_id] = ms(van.depart);
++    }
++
++    for (int64_t now = start; now < end; now += 60000) {
++        config.now_ms = now;
++        std::vector<depotready_mapping::Observation> observations;
++        for (const Van& van : kS2) {
++            if (!(arrive_ms[van.connector_id] <= now && now < depart_ms[van.connector_id])) {
++                continue;
++            }
++            depotready_mapping::Observation observation;
++            observation.connector_id = van.connector_id;
++            observation.session_active = true;
++            observation.session_started_ms = arrive_ms[van.connector_id];
++            observation.meter_at_session_start_wh = 0;
++            observation.meter_import_wh = static_cast<double>(delivered_wms[van.connector_id] / kWhWms);
++            observations.push_back(observation);
++        }
++        const depotready_mapping::TickResult result = depotready_mapping::evaluate(config, observations);
++        int64_t total = 0;
++        for (const auto& update : result.chargers) {
++            EXPECT_GE(update.setpoint_w, 0);
++            total += update.setpoint_w;
++            if (update.connector_id == 4) {
++                EXPECT_LE(update.setpoint_w, 7400);
++            }
++            const int64_t cap = update.connector_id == 4 ? 7400 : 11000;
++            EXPECT_LE(update.setpoint_w, cap);
++            if (!(arrive_ms[update.connector_id] <= now && now < depart_ms[update.connector_id])) {
++                EXPECT_EQ(update.setpoint_w, 0) << update.connector_id;
++                continue;
++            }
++            int64_t add = update.setpoint_w * 60000;
++            const int64_t remaining = 11000 * kWhWms - delivered_wms[update.connector_id];
++            if (add > remaining) {
++                add = remaining;
++            }
++            if (add < 0) {
++                add = 0;
++            }
++            delivered_wms[update.connector_id] += add;
++        }
++        const int64_t site_w = now < dip_start ? 44000 : now < dip_end ? dip_w : 44000;
++        EXPECT_LE(total, site_w);
++    }
++
++    int64_t e2_short = 0;
++    for (const Van& van : kS2) {
++        const int64_t unmet = 11000 * kWhWms - delivered_wms[van.connector_id];
++        if (unmet > 0) {
++            (*short_wh)[van.connector_id] = unmet / kWhWms;
++            if (van.connector_id == 6) {
++                e2_short = unmet / kWhWms;
++            }
++        }
++    }
++    return e2_short;
++}
++
++TEST(PlanMapping, S2MinuteByMinute) {
++    std::map<int, int64_t> wide_short;
++    simulate_s2(22000, &wide_short);
++    EXPECT_TRUE(wide_short.empty());
++
++    std::map<int, int64_t> tight_short;
++    const int64_t e2 = simulate_s2(11000, &tight_short);
++    ASSERT_EQ(tight_short.size(), 1u);
++    ASSERT_EQ(tight_short.count(6), 1u);
++    // plan()'s own minute-by-minute shortfall. tools/refsim reports 9083 Wh for this dip;
++    // this test records the value the module publishes, which is what plan returns.
++    EXPECT_GE(e2, 9000);
++    EXPECT_LE(e2, 10400);
++    std::cout << "S2-B plan E2 short " << e2 << " Wh\n";
++}
++
++} // namespace
+diff --git a/types/depotready.yaml b/types/depotready.yaml
+new file mode 100644
+index 0000000..12d37ad
+--- /dev/null
++++ b/types/depotready.yaml
+@@ -0,0 +1,35 @@
++description: Departure-aware charging plan published by the DepotReady module
++types:
++  Setpoint:
++    description: Power cap for one connector
++    type: object
++    additionalProperties: false
++    required:
++      - connector_id
++      - power_w
++    properties:
++      connector_id:
++        description: EvseManager connector_id this cap applies to
++        type: integer
++      power_w:
++        description: Import power cap in watts
++        type: integer
++  Risk:
++    description: A vehicle that will miss its energy by at least 1 Wh
++    type: object
++    additionalProperties: false
++    required:
++      - connector_id
++      - departure_time
++      - shortfall_wh
++    properties:
++      connector_id:
++        description: EvseManager connector_id
++        type: integer
++      departure_time:
++        description: Departure time in RFC3339 UTC
++        type: string
++        format: date-time
++      shortfall_wh:
++        description: Unmet energy in watt-hours
++        type: integer
+-- 
+2.56.1
+
